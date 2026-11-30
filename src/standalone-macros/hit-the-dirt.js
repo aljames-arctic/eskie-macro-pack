@@ -1,29 +1,28 @@
 // Standalone Macro: Hit the Dirt
-// Original Author: EskieMoh#2969
+// Original Author: .eskie
 // Modular Conversion: bakanabaka
 
-if (!game.modules.get("sequencer")?.active) {
+if (!game.modules.get('sequencer')?.active) {
     return ui.notifications.error("The 'Hit the Dirt' macro requires the 'Sequencer' module to be installed and active!");
 }
 
 const token = canvas.tokens.controlled[0];
-if (!token) return ui.notifications.warn("Please select a token!");
+if (!token) return ui.notifications.warn('Please select a token!');
 
 const closest = (path) => game.modules.get('eskie-macros')?.api?.util?.closest?.(path) ?? path;
 
-const id = "hit-the-dirt";
-const tokenId = token.id ?? token.document?.id ?? "";
-const label = `Hit the Dirt - ${tokenId}`;
-const tokenRotation = token.document?.rotation ?? token.rotation ?? 0;
+const label = `Hit the Dirt - ${token.id}`;
+const tokenRotation = token.document.rotation ?? 0;
 
-// Toggle / re-entrant persistent effect handling: end evasive cover state if active
+// Toggle / re-entrant persistent effect handling: end prone state and stand back up if active
 const activeEffects = Sequencer.EffectManager.getEffects({ name: label, object: token }) ?? [];
 if ((activeEffects?.length ?? 0) > 0) {
-    Sequencer.EffectManager.endEffects({ name: label, object: token });
+    const appliedDelta = token.document?.getFlag?.('eskie-macros', 'hitTheDirtRotateDelta') ?? 90;
+    await Sequencer.EffectManager.endEffects({ name: label, object: token });
     await new Sequence()
         .animation()
             .on(token)
-            .rotate(tokenRotation - 90)
+            .rotate(tokenRotation - appliedDelta)
         .play();
     return;
 }
@@ -46,9 +45,15 @@ async function getPosition(templateDoc, config = {}) {
     }
 }
 
+const tokenWidth = token.document?.width ?? 1;
 const cfg = {
-    radius: 1,
-    size: 1,
+    t: 'circle',
+    distance: tokenWidth * 2.5,
+    radius: tokenWidth * 2.5,
+    size: tokenWidth,
+    snap: { position: tokenWidth % 2 === 0 ? 240 : 1 },
+    gridHighlight: false,
+    borderAlpha: 0,
     icon: 'icons/magic/control/silhouette-fall-slip-prone.webp',
     label: 'Hit The Dirt!',
     tag: 'Hit The Dirt!',
@@ -62,24 +67,24 @@ if (!position) return;
 
 const gridSize = canvas.grid?.size ?? 100;
 const startCenter = token.center ?? {
-    x: token.x + (token.w ?? ((token.document?.width ?? 1) * gridSize)) / 2,
+    x: token.x + (token.w ?? (tokenWidth * gridSize)) / 2,
     y: token.y + (token.h ?? ((token.document?.height ?? 1) * gridSize)) / 2,
 };
 const diveDelta = {
     x: position.x - startCenter.x,
     y: position.y - startCenter.y,
 };
+const rotateDelta = startCenter.x < position.x ? 90 : -90;
 
 const sequence = new Sequence();
 
-// Departure dust puff at launch location
+// Departure dirt dust cloud at launch location
 sequence.effect()
     .delay(100)
-    .file(closest("eskie.smoke.06.white"))
+    .file(closest('eskie.smoke.03.tan'))
     .atLocation(token, { ignoreMotion: true })
-    .scaleToObject(1.1)
+    .scaleToObject(1.25, { considerTokenScale: true })
     .belowTokens()
-    .playbackRate(1.5)
     .opacity(0.5);
 
 // Motion shadow tracking underneath the diving character
@@ -87,49 +92,54 @@ sequence.effect()
     .copySprite(token)
     .spriteRotation(-tokenRotation)
     .atLocation(token, { ignoreMotion: true })
-    .scaleToObject(0.85, { considerTokenScale: true })
-    .moveTowards(position, { delay: 100, rotate: false, ease: "easeOutQuint" })
-    .duration(1600)
+    .scaleToObject(0.9, { considerTokenScale: true })
+    .moveTowards(position, { delay: 100, rotate: false, ease: 'easeOutQuint' })
+    .duration(1500)
     .belowTokens()
-    .filter("ColorMatrix", { saturate: -1, brightness: 0 })
-    .filter("Blur", { blurX: 5, blurY: 10 })
+    .filter('ColorMatrix', { saturate: -1, brightness: 0 })
+    .filter('Blur', { blurX: 5, blurY: 10 })
     .opacity(0.5);
 
-// Target dirt impact puff as token lands hit-the-dirt
+// Target dirt impact puff as token lands
 sequence.effect()
-    .delay(900)
-    .file(closest("eskie.smoke.01.white"))
+    .delay(850)
+    .file(closest('eskie.smoke.01.tan'))
     .atLocation(position)
     .rotateTowards(token, { ignoreMotion: true })
-    .scaleToObject(1.5)
+    .scaleToObject(1.5, { considerTokenScale: true })
     .belowTokens()
-    .spriteOffset({ x: -1.25 }, { gridUnits: true })
-    .spriteRotation(-180)
+    .spriteOffset({ x: -1 }, { gridUnits: true })
+    .zIndex(0)
+    .spriteRotation(180)
     .opacity(0.5);
 
-// Quick reactive dive parabolic trajectory and prone rotation tilt via .motion()
+// Quick reactive dive parabolic trajectory and directional prone tilt via .motion()
 sequence.motion(token)
-    .moveBy(diveDelta, { delay: 100, duration: 1100, ease: "easeOutQuint", return: false })
+    .moveBy(diveDelta, { delay: 100, duration: 1100, ease: 'easeOutQuint', return: false })
     .moveBy(
         [
             { v: { x: 0, y: 0 } },
-            { v: { x: 0, y: -0.8 }, duration: 550, inEase: "easeOutQuint" },
-            { v: { x: 0, y: 0 }, duration: 550, inEase: "easeOutQuad" },
+            { v: { x: 0, y: -0.8 }, duration: 550, inEase: 'easeOutQuint' },
+            { v: { x: 0, y: 0 }, duration: 550, inEase: 'easeOutQuad' },
         ],
         { delay: 100, gridUnits: true, return: false }
     )
-    .rotateBy(90, { delay: 100, duration: 500, ease: "easeOutCubic", return: false })
+    .rotateBy(rotateDelta, { delay: 100, duration: 500, ease: 'easeOutCubic', return: false })
     .persistUntilUpdate();
 
 sequence.wait(1200);
 
-// Teleport and tilt actual token +90deg into staying low prone state
+// Commit final position and directional prone tilt to token document
 sequence.animation()
     .on(token)
     .teleportTo(position, { relativeToCenter: true })
-    .rotate(tokenRotation + 90);
+    .rotate(tokenRotation + rotateDelta);
 
-// Persistent tracking effect for staying low evasive cover state & macro toggle support
+sequence.thenDo(async () => {
+    await token.document?.setFlag?.('eskie-macros', 'hitTheDirtRotateDelta', rotateDelta);
+});
+
+// Persistent tracking effect for prone state & macro toggle support
 sequence.effect()
     .name(label)
     .attachTo(token)

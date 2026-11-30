@@ -1,0 +1,382 @@
+import '../setup.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { effect } from '../../src/animation/effects/index.js';
+import { adapter } from '../../src/adapters/index.js';
+import { KNOWN_STANDALONE_MACROS } from '../../src/lib/standalone-macros.js';
+import {
+    installRecordingSequence,
+    assertSequencer431MotionContracts,
+    makeToken,
+} from '../helpers/motion-contract.js';
+import { runStandaloneMacro } from '../helpers/standalone-runner.js';
+
+function countOpacityZero(seq) {
+    return seq.sections
+        .filter(s => s.type === 'animation')
+        .filter(s => s.calls.some(c => c.method === 'opacity' && c.args[0] === 0)).length;
+}
+
+test('new Discord Aug/Sept effects are exported on effect with standard contracts and autorec entries', () => {
+    const expected = [
+        { key: 'blackPowderBoost', trigger: 'template', menu: 'templatefx', label: 'Black Powder Boost' },
+        { key: 'finalShot', trigger: 'ranged-target', menu: 'range', label: 'Final Shot' },
+        { key: 'ricochetShot', trigger: 'ranged-target', menu: 'range', label: 'Ricochet Shot' },
+        { key: 'shatteringShot', trigger: 'template', menu: 'templatefx', label: 'Shattering Shot' },
+    ];
+
+    for (const item of expected) {
+        const mod = effect[item.key];
+        assert.ok(mod, `effect.${item.key} must exist`);
+        assert.equal(typeof mod.create, 'function', `effect.${item.key}.create must be a function`);
+        assert.equal(typeof mod.play, 'function', `effect.${item.key}.play must be a function`);
+        assert.equal(typeof mod.stop, 'function', `effect.${item.key}.stop must be a function`);
+        assert.ok(mod.default_config, `effect.${item.key}.default_config must exist`);
+        assert.ok(mod.default_config.sound, `effect.${item.key}.default_config.sound must exist`);
+        assert.equal(typeof mod.default_config.sound.enable, 'boolean');
+
+        const aaMenu = adapter.autorec.aa.menu[item.menu];
+        const entry = aaMenu.find(e => e.label === item.label);
+        assert.ok(entry, `${item.label} must be registered in AA menu '${item.menu}'`);
+        assert.equal(entry.metaData.version, '0.0.1');
+    }
+
+    for (const macro of ['black-powder-boost.js', 'final-shot.js', 'ricochet-shot.js', 'shattering-shot.js']) {
+        assert.ok(KNOWN_STANDALONE_MACROS.includes(macro), `${macro} must be registered in KNOWN_STANDALONE_MACROS`);
+    }
+});
+
+const TEST_DB_PATHS = [
+    'eskie.smoke.06.tan',
+    'eskie.smoke.03.tan',
+    'eskie.smoke.01.tan',
+    'eskie.smoke.token_mask.01.blue',
+    'eskie.texture_mask.tile_base.smoke.01',
+    'eskie.casting.physical.03.side.one_shot.red',
+    'eskie.casting.physical.02.center.one_shot.orange',
+    'eskie.velocity.01.white',
+    'eskie.damage.critical.01.red',
+    'eskie.damage.fire.01.orange',
+    'jb2a.muzzle_flash.single.01.yellow',
+    'jb2a.energy_strands.in.blue.01',
+    'jb2a.cast_generic.ice.01.blue',
+    'jb2a.template_line_piercing.generic.01.orange',
+    'jb2a.bullet.Snipe.orange',
+    'jb2a.bullet.01.orange',
+    'jb2a.ranged.01.projectile.01.dark_purple',
+    'jb2a.throwable.throw.dynamite.01.orange',
+    'jb2a.explosion.01.orange',
+    'jb2a.explosion.shrapnel.bomb.01.red',
+    'jb2a.explosion.07.purplepink',
+    'jb2a.extras.tmfx.outflow.circle.01',
+];
+
+function withAssetModules(extra = []) {
+    const origModules = game.modules;
+    const origGetPathsUnder = Sequencer.Database.getPathsUnder;
+    const mods = new Map([
+        ['jb2a_patreon', { id: 'jb2a_patreon', active: true }],
+        ['eskie-effects', { id: 'eskie-effects', active: true }],
+    ]);
+    for (const id of extra) mods.set(id, { id, active: true });
+    game.modules = mods;
+    Sequencer.Database.getPathsUnder = (prefix) => {
+        const parts = prefix.split('.');
+        const nextSet = new Set();
+        for (const full of TEST_DB_PATHS) {
+            const fp = full.split('.');
+            if (fp.length > parts.length && parts.every((seg, i) => fp[i] === seg)) {
+                nextSet.add(fp[parts.length]);
+            }
+        }
+        return Array.from(nextSet);
+    };
+    return () => {
+        game.modules = origModules;
+        Sequencer.Database.getPathsUnder = origGetPathsUnder;
+    };
+}
+
+test('blackPowderBoost module uses center-invariant .motion() tracks, ignoreMotion shadow, and same-square no-op guard', async () => {
+    const rec = installRecordingSequence();
+    const restoreMods = withAssetModules();
+    try {
+        // Test with Large 2x2 token (center at 200, 200) moving to (500, 200) -> delta { x: 300, y: 0 }
+        const largeToken = makeToken('bp1', 100, 100, 30, 2, 2);
+        const seq = await effect.blackPowderBoost.create(largeToken, { position: { x: 500, y: 200 } });
+        assert.ok(seq, 'blackPowderBoost.create must return a Sequence');
+        assertSequencer431MotionContracts(rec.sequences[0], 'blackPowderBoost');
+
+        const motions = rec.sequences[0].sections.filter(s => s.type === 'motion');
+        assert.equal(motions.length, 3, 'hop motion + arc/noise motion + persistUntilUpdate travel motion');
+
+        const travelMotion = motions[2];
+        const travelMoveBy = travelMotion.calls.find(c => c.method === 'moveBy');
+        assert.deepEqual(travelMoveBy.args[0], { x: 300, y: 0 }, 'travel delta must be center-invariant for 2x2 tokens');
+        assert.equal(travelMoveBy.args[1].return, false);
+        assert.ok(travelMotion.calls.some(c => c.method === 'persistUntilUpdate'));
+
+        // Ground shadow & departure dust anchor via ignoreMotion: true and counter-rotate copySprite
+        const effects = rec.sequences[0].sections.filter(s => s.type === 'effect');
+        assert.equal(effects[0].calls.find(c => c.method === 'spriteRotation')?.args[0], -30);
+        assert.equal(effects[0].calls.find(c => c.method === 'atLocation')?.args[1]?.ignoreMotion, true);
+        assert.equal(effects[1].calls.find(c => c.method === 'atLocation')?.args[1]?.ignoreMotion, true);
+
+        // Same-square destination skips persistUntilUpdate and teleportTo to avoid updateToken deadlock
+        const sameSqSeq = await effect.blackPowderBoost.create(largeToken, { position: { x: 200, y: 200 } });
+        assert.ok(sameSqSeq);
+        const seq2 = rec.sequences[1];
+        assertSequencer431MotionContracts(seq2, 'blackPowderBoost-same-square');
+        const motions2 = seq2.sections.filter(s => s.type === 'motion');
+        assert.equal(motions2.length, 2, 'must omit persistUntilUpdate motion when dist < 1');
+        assert.equal(motions2.some(m => m.calls.some(c => c.method === 'persistUntilUpdate')), false);
+        assert.equal(seq2.sections.some(s => s.type === 'animation'), false);
+    } finally {
+        restoreMods();
+        rec.restore();
+    }
+});
+
+test('finalShot module uses caster recoil + noise and target shudder .motion() with zero-distance safety', async () => {
+    const rec = installRecordingSequence();
+    const restoreMods = withAssetModules();
+    try {
+        const caster = makeToken('fs1', 100, 100);
+        const target = makeToken('fs2', 400, 100);
+
+        const seq = await effect.finalShot.create(caster, target);
+        assert.ok(seq);
+        assertSequencer431MotionContracts(rec.sequences[0], 'finalShot');
+
+        const motions = rec.sequences[0].sections.filter(s => s.type === 'motion');
+        assert.equal(motions.length, 2, 'caster recoil motion + target hit shudder motion');
+
+        // Caster moves away from target (negative x direction) with positive noise strengths
+        const casterMove = motions[0].calls.find(c => c.method === 'moveBy');
+        assert.ok(casterMove.args[0].x < 0, 'recoil must push caster away from target');
+        const casterNoise = motions[0].calls.find(c => c.method === 'noise');
+        assert.ok(casterNoise.args[0].strength.x > 0 && casterNoise.args[0].strength.y > 0);
+
+        // Target shudders at delay 250
+        assert.equal(motions[1].initArgs[0], target);
+        assert.equal(motions[1].calls.find(c => c.method === 'delay')?.args[0], 250);
+        assert.deepEqual(motions[1].calls.find(c => c.method === 'noise')?.args[0], {
+            strength: 12,
+            frequency: 20,
+            duration: 400,
+        });
+
+        // Overlapping tokens (length === 0) must not emit NaN moveBy
+        const overlapping = makeToken('fs3', 100, 100);
+        const seqOverlap = await effect.finalShot.create(caster, overlapping);
+        assert.ok(seqOverlap);
+        assertSequencer431MotionContracts(rec.sequences[1], 'finalShot-overlap');
+        const overlapCasterMotion = rec.sequences[1].sections.find(s => s.type === 'motion');
+        assert.equal(overlapCasterMotion.calls.some(c => c.method === 'moveBy'), false);
+    } finally {
+        restoreMods();
+        rec.restore();
+    }
+});
+
+test('ricochetShot module chains all bounce segments into a single returned Sequence', async () => {
+    const rec = installRecordingSequence();
+    const restoreMods = withAssetModules();
+    try {
+        const caster = makeToken('rs1', 100, 100);
+        const target = makeToken('rs2', 500, 100);
+        const waypoints = [{ x: 250, y: 300 }, { x: 400, y: 250 }];
+
+        const seq = await effect.ricochetShot.create(caster, target, { positions: waypoints });
+        assert.ok(seq);
+        assert.equal(rec.sequences.length, 1, 'must build a single returned Sequence');
+
+        const effects = rec.sequences[0].sections.filter(s => s.type === 'effect');
+        assert.equal(effects.length, 3, '2 bounce points produce 3 projectile segments');
+        assert.equal(effects[0].calls.find(c => c.method === 'atLocation')?.args[0], caster);
+        assert.deepEqual(effects[0].calls.find(c => c.method === 'stretchTo')?.args[0], waypoints[0]);
+        assert.deepEqual(effects[1].calls.find(c => c.method === 'atLocation')?.args[0], waypoints[0]);
+        assert.deepEqual(effects[1].calls.find(c => c.method === 'stretchTo')?.args[0], waypoints[1]);
+        assert.deepEqual(effects[2].calls.find(c => c.method === 'atLocation')?.args[0], waypoints[1]);
+        assert.equal(effects[2].calls.find(c => c.method === 'stretchTo')?.args[0], target);
+    } finally {
+        restoreMods();
+        rec.restore();
+    }
+});
+
+test('shatteringShot module resolves template, sizes blast to radius, and shudders targets concurrently via .motion()', async () => {
+    const rec = installRecordingSequence();
+    const restoreMods = withAssetModules();
+    try {
+        const caster = makeToken('ss1', 100, 100);
+        const target1 = makeToken('ss2', 400, 100);
+        const target2 = makeToken('ss3', 450, 150);
+        const mockTemplate = { x: 400, y: 100, distance: 15 };
+
+        const seq = await effect.shatteringShot.create(caster, {
+            template: mockTemplate,
+            targets: [target1, target2],
+        });
+        assert.ok(seq);
+        assertSequencer431MotionContracts(rec.sequences[0], 'shatteringShot');
+
+        const motions = rec.sequences[0].sections.filter(s => s.type === 'motion');
+        assert.equal(motions.length, 2, 'each affected target receives a hit shudder motion');
+        assert.equal(motions[0].initArgs[0], target1);
+        assert.equal(motions[1].initArgs[0], target2);
+
+        // 15ft radius on 5ft grid = 6 grid unit diameter
+        const explosionSizes = rec.sequences[0].sections
+            .filter(s => s.type === 'effect')
+            .map(s => s.calls.find(c => c.method === 'size')?.args[0])
+            .filter(v => v !== undefined);
+        assert.deepEqual(explosionSizes, [6, 6, 6]);
+    } finally {
+        restoreMods();
+        rec.restore();
+    }
+});
+
+test('hitTheDirt upgraded to 9/21/2026 tan dirt smoke, directional +/-90 dive rotation, and directional destroy()', async () => {
+    const rec = installRecordingSequence();
+    const restoreMods = withAssetModules();
+    try {
+        // Dive LEFT (token center x=450 -> target x=150): must rotate -90
+        const token = makeToken('htdLeft', 400, 100, 0);
+        const mockTemplate = { x: 150, y: 150, distance: 0 };
+
+        await effect.hitTheDirt.create(token, { template: mockTemplate });
+        assertSequencer431MotionContracts(rec.sequences[0], 'hitTheDirt-left');
+
+        const motion = rec.sequences[0].sections.find(s => s.type === 'motion');
+        assert.equal(motion.calls.find(c => c.method === 'rotateBy')?.args[0], -90);
+
+        const anim = rec.sequences[0].sections.find(s => s.type === 'animation');
+        assert.equal(anim.calls.find(c => c.method === 'rotate')?.args[0], -90);
+
+        // Verify updated tan smoke assets
+        const effectFiles = rec.sequences[0].sections
+            .filter(s => s.type === 'effect')
+            .map(s => s.calls.find(c => c.method === 'file')?.args[0])
+            .filter(Boolean);
+        assert.ok(effectFiles.some(f => f.includes('eskie.smoke.03.tan')), 'departure smoke must use eskie.smoke.03.tan');
+        assert.ok(effectFiles.some(f => f.includes('eskie.smoke.01.tan')), 'landing smoke must use eskie.smoke.01.tan');
+
+        // destroy() restores the exact directional delta (-(-90) = +90)
+        token.document.rotation = -90;
+        effect.hitTheDirt.destroy(token);
+        const restoreAnim = rec.sequences[1].sections.find(s => s.type === 'animation');
+        assert.equal(restoreAnim.calls.find(c => c.method === 'rotate')?.args[0], 0);
+
+        // Autorec version bumped to 0.0.2
+        const entry = adapter.autorec.aa.menu.templatefx.find(e => e.label === 'Hit the Dirt');
+        assert.equal(entry.metaData.version, '0.0.2');
+    } finally {
+        restoreMods();
+        rec.restore();
+    }
+});
+
+test('ghostWalk uses split non-persistent + persistent outflow auras, eskie smoke dissolve, and fadeIn(1000) stop', async () => {
+    const rec = installRecordingSequence();
+    const restoreMods = withAssetModules();
+    try {
+        const token = makeToken('gw1', 100, 100, 15);
+        token.document.update = async () => {};
+
+        const seq = await effect.ghostWalk.create(token);
+        assert.ok(seq);
+
+        const effects = rec.sequences[0].sections.filter(s => s.type === 'effect');
+        const outflows = effects.filter(e => {
+            const file = e.calls.find(c => c.method === 'file')?.args[0] ?? '';
+            return file.includes('outflow.circle.01');
+        });
+        assert.equal(outflows.length, 2, 'must split initial 5000ms pulse and persistent aura into 2 outflow layers');
+        assert.equal(outflows[0].calls.some(c => c.method === 'duration'), true);
+        assert.equal(outflows[0].calls.some(c => c.method === 'persist'), false);
+        assert.equal(outflows[1].calls.some(c => c.method === 'duration'), false);
+        assert.equal(outflows[1].calls.some(c => c.method === 'persist'), true);
+
+        const smokeDissolve = effects.find(e => (e.calls.find(c => c.method === 'file')?.args[0] ?? '').includes('eskie.smoke.token_mask.01.blue'));
+        assert.ok(smokeDissolve, 'fallback dissolve must use eskie.smoke.token_mask.01.blue with hue -50');
+
+        // stop() fades token back in smoothly over 1000ms
+        await effect.ghostWalk.stop(token);
+        const stopAnim = rec.sequences[1].sections.find(s => s.type === 'animation');
+        assert.equal(stopAnim.calls.find(c => c.method === 'fadeIn')?.args[0], 1000);
+
+        // Autorec version bumped to 0.0.2
+        const entry = adapter.autorec.aa.menu.ontoken.find(e => e.label === 'Ghost Walk');
+        assert.equal(entry.metaData.version, '0.0.2');
+
+        // When mask dependencies are active, delegates dissolve to smokeMask (adds thenDo socketed mask sequence instead of fallback overlay)
+        restoreMods();
+        const restoreWithMask = withAssetModules(['monks-active-tiles', 'token-attacher']);
+        try {
+            const maskSeq = await effect.ghostWalk.create(token);
+            assert.ok(maskSeq);
+            const maskedEffects = rec.sequences[2].sections.filter(s => s.type === 'effect');
+            const fallbackOverlay = maskedEffects.find(e => (e.calls.find(c => c.method === 'file')?.args[0] ?? '').includes('eskie.smoke.token_mask.01.blue'));
+            assert.equal(fallbackOverlay, undefined, 'when mask deps are active, must delegate to smokeMask instead of unmasked overlay');
+            const thenDos = rec.sequences[2].sections.filter(s => s.type === 'thenDo');
+            assert.ok(thenDos.length >= 2, 'must include light update thenDo and smokeMask coordinated play thenDo');
+        } finally {
+            restoreWithMask();
+        }
+    } finally {
+        restoreMods();
+        rec.restore();
+    }
+});
+
+test('standalone macros for all 4 new and 2 updated Discord Aug/Sept animations pass Sequencer 4.3.1 motion & toggle contracts', async () => {
+    // 1. black-powder-boost.js
+    const bpRes = await runStandaloneMacro('black-powder-boost.js', { crosshairResult: { x: 450, y: 150 } });
+    assert.equal(bpRes.sequences.length, 1);
+    assert.equal(countOpacityZero(bpRes.sequences[0]), 0);
+    assert.equal(bpRes.sequences[0].sections.filter(s => s.type === 'motion').length, 3);
+
+    // 2. final-shot.js
+    const fsRes = await runStandaloneMacro('final-shot.js');
+    assert.equal(fsRes.sequences.length, 1);
+    assert.equal(fsRes.sequences[0].sections.filter(s => s.type === 'motion').length, 2);
+
+    // 3. ricochet-shot.js
+    const rsRes = await runStandaloneMacro('ricochet-shot.js', {
+        crosshairResults: [{ x: 250, y: 250 }],
+    });
+    assert.equal(rsRes.sequences.length, 1);
+    assert.equal(rsRes.sequences[0].sections.filter(s => s.type === 'effect').length, 2);
+
+    // 4. shattering-shot.js
+    const ssRes = await runStandaloneMacro('shattering-shot.js', {
+        crosshairResult: { x: 400, y: 150 },
+        targets: [makeToken('t1', 350, 100), makeToken('t2', 450, 100)],
+    });
+    assert.equal(ssRes.sequences.length, 1);
+    assert.equal(ssRes.sequences[0].sections.filter(s => s.type === 'motion').length, 2);
+
+    // 5. ghost-walk.js (start + toggle-off)
+    const gwTok = makeToken('gwStand', 100, 100);
+    gwTok.document.update = async () => {};
+    const gwStart = await runStandaloneMacro('ghost-walk.js', { controlled: [gwTok] });
+    assert.equal(gwStart.sequences.length, 1);
+    const gwOutflows = gwStart.sequences[0].sections.filter(
+        s => s.type === 'effect' && (s.calls.find(c => c.method === 'file')?.args[0] ?? '').includes('outflow.circle.01')
+    );
+    assert.equal(gwOutflows.length, 2);
+    const gwToggle = await runStandaloneMacro('ghost-walk.js', { controlled: [gwTok], activeEffects: [{ id: 'gw-active' }] });
+    assert.ok(gwToggle.effectEnds.length >= 1);
+    assert.equal(gwToggle.sequences[0].sections.find(s => s.type === 'animation')?.calls.find(c => c.method === 'fadeIn')?.args[0], 1000);
+
+    // 6. hit-the-dirt.js (dive left -> -90 rotation + tan smoke)
+    const htdLeft = await runStandaloneMacro('hit-the-dirt.js', {
+        controlled: [makeToken('cLeft', 400, 100)],
+        crosshairResult: { x: 150, y: 150 },
+    });
+    assert.equal(htdLeft.sequences.length, 1);
+    assert.equal(htdLeft.sequences[0].sections.find(s => s.type === 'motion')?.calls.find(c => c.method === 'rotateBy')?.args[0], -90);
+});

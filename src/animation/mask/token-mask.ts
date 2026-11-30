@@ -18,6 +18,7 @@ const DEFAULT_CONFIG = {
     revealOverlay: undefined,   // Internal use only
     rotation: 0,
     tint: undefined,
+    hue: undefined,
     callback: {},               // Optional callback functions for customisation
     tileIds: undefined,
     localOnly: false,
@@ -168,7 +169,7 @@ async function createLocal(object: any, tileIds: string[], animationId: string, 
         { id: 'monks-active-tiles', ref: "Monk's Active Tile Triggers" }
     ]);
 
-    const { id, deleteObject, revealOverlay, tokenOverlay, rotation, tint, callback } =
+    const { id, deleteObject, revealOverlay, tokenOverlay, rotation, tint, hue, callback } =
         adapter.mergeObject(DEFAULT_CONFIG, config);
 
     let tokenOverlayPath = config.tokenOverlayPath;
@@ -278,6 +279,7 @@ async function createLocal(object: any, tileIds: string[], animationId: string, 
         .scaleToObject(paddingXY)
         .zIndex(1);
 
+    if (hue !== undefined) seq = seq.filter('ColorMatrix', { hue });
     if (callback.tokenOverlay) seq = callback.tokenOverlay(seq);
 
     seq = seq.waitUntilFinished()
@@ -356,7 +358,7 @@ async function create(object: any, config: any = {}) {
  * Coordinated play function that broadcasts local playback to all clients.
  */
 async function playSocketed(object: any, config: any = {}) {
-    const { id, deleteObject, revealOverlay, tokenOverlay, rotation, tint } = adapter.mergeObject(DEFAULT_CONFIG, config);
+    const { id, deleteObject, revealOverlay, tokenOverlay, rotation, tint, hue } = adapter.mergeObject(DEFAULT_CONFIG, config);
 
     // 0. Validate attachment dependencies before creating any database tiles
     verifyAttachmentDependencies(adapter.isDocumentOfType(object, 'Tile'));
@@ -419,6 +421,7 @@ async function playSocketed(object: any, config: any = {}) {
                 id,
                 rotation,
                 tint,
+                hue,
                 tokenOverlayPath,
                 revealOverlayPath,
                 animationId,

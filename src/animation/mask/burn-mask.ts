@@ -1,4 +1,4 @@
-import { tokenMaskEffect } from "./token-mask.js";
+import { tokenMaskEffect, normalizeMaskConfig } from "./token-mask.js";
 
 import { adapter } from "../../adapters/index.js";
 const DEFAULT_CONFIG = {
@@ -10,6 +10,7 @@ const DEFAULT_CONFIG = {
 };
 
 async function create(object: any, config: any = {}) {
+    config = normalizeMaskConfig(config, 'eskie.mask.burn');
     const { id, deleteObject, speed, color, rotation } = adapter.mergeObject(DEFAULT_CONFIG, config);
     const tokenOverlay = `eskie.burn.token_mask.${color}.no_base.${speed}.01`;
     const revealOverlay = `eskie.texture_mask.tile_base.burn.01.${speed}`;
@@ -22,6 +23,7 @@ async function play(object: any, config: any = {}) {
 }
 
 async function stop(object: any, config: any = {}) {
+    config = normalizeMaskConfig(config, 'eskie.mask.burn');
     const { id, deleteObject, speed, color, rotation } = adapter.mergeObject(DEFAULT_CONFIG, config);
     const tokenOverlay = `eskie.burn.token_mask.${color}.no_base.${speed}.01`;
     const revealOverlay = `eskie.texture_mask.tile_base.burn.01.${speed}`;

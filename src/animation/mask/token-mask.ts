@@ -27,6 +27,16 @@ const DEFAULT_CONFIG = {
     animationId: undefined
 }
 
+export function normalizeMaskConfig(config: Record<string, any> = {}, effectName: string = 'eskie.mask'): Record<string, any> {
+    if (!config || !('deleteToken' in config)) return config;
+    const { deleteToken, ...rest } = config;
+    log.warn(`Deprecation Warning: '${effectName}' config option 'deleteToken' is deprecated and will be removed on January 1, 2028. Please update your call to use 'deleteObject' instead.`);
+    if (!('deleteObject' in rest) && deleteToken !== undefined) {
+        return { ...rest, deleteObject: Boolean(deleteToken) };
+    }
+    return rest;
+}
+
 function verifyAttachmentDependencies(isTile: boolean): void {
     if (isTile) {
         dependency.required([
@@ -310,6 +320,7 @@ async function createLocal(object: any, tileIds: string[], animationId: string, 
  * Public coordinated create. Returns a Sequence wrapper that triggers host-level playSocketed.
  */
 async function create(object: any, config: any = {}) {
+    config = normalizeMaskConfig(config, 'tokenMaskEffect');
     if (!object) {
         ui.notifications.warn("Eskie Macros | No token or tile provided or selected.");
         return log.warn("tokenMaskEffect: No object provided. Effect aborted.");
@@ -475,6 +486,7 @@ async function stopLocal(object: any, config: any = {}) {
  * Public entry point to stop all active token mask sessions.
  */
 async function stop(object: any, config: any = {}) {
+    config = normalizeMaskConfig(config, 'tokenMaskEffect');
     // Stop all active token mask sessions currently registered on this object
     const masks = object.document.getFlag('eskie-macros', 'token-masks') ?? {};
     const activeAnimationIds = Object.keys(masks);

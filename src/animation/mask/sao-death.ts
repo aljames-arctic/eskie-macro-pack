@@ -1,4 +1,5 @@
 import { shatterMask } from './shatter-mask.js';
+import { normalizeMaskConfig } from './token-mask.js';
 import { settingsOverride } from "../../lib/settings.js";
 import { closest } from "../../lib/filemanager.js";
 import { socket } from "../../adapters/modules/socketlib/socketlib-module-adapter.js";
@@ -23,7 +24,7 @@ const DEFAULT_CONFIG = {
 };
 
 async function create(object: any, config: any = {}) {
-    config = settingsOverride(config);
+    config = normalizeMaskConfig(settingsOverride(config), 'eskie.mask.saoDeath');
     const { id, tintColor, duration, shatterColor, deleteObject, sound } =
         adapter.mergeObject(DEFAULT_CONFIG, config);
     const label = `${id}-${object.id}`;
@@ -162,6 +163,7 @@ async function play(object: any, config: any = {}) {
 }
 
 async function stop(object: any, config: any = {}) {
+    config = normalizeMaskConfig(config, 'eskie.mask.saoDeath');
     const { id, shatterColor, deleteObject } =
         adapter.mergeObject(DEFAULT_CONFIG, config);
     const label = `${id}-${object.id}`;

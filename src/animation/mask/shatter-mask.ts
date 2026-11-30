@@ -1,4 +1,4 @@
-import { tokenMaskEffect } from "./token-mask.js";
+import { tokenMaskEffect, normalizeMaskConfig } from "./token-mask.js";
 
 import { adapter } from "../../adapters/index.js";
 const DEFAULT_CONFIG = {
@@ -16,6 +16,7 @@ const DEFAULT_CONFIG = {
 };
 
 async function create(object: any, config: any = {}) {
+    config = normalizeMaskConfig(config, 'eskie.mask.shatter');
     const { id, deleteObject, center, color, rotation, tint, callback, overlay } = adapter.mergeObject(DEFAULT_CONFIG, config);
     const tokenOverlay = overlay.token ?? `eskie.wounds.token_mask.shatter.${center ? 'center' : 'side'}.01.${color}.no_base`;
     const revealOverlay = overlay.reveal ?? `eskie.texture_mask.tile_base.shatter.${center ? 'center' : 'side'}.01`;
@@ -28,6 +29,7 @@ async function play(object: any, config: any = {}) {
 }
 
 async function stop(object: any, config: any = {}) {
+    config = normalizeMaskConfig(config, 'eskie.mask.shatter');
     const { id, deleteObject, center, color, rotation, callback, overlay } = adapter.mergeObject(DEFAULT_CONFIG, config);
     const tokenOverlay = overlay.token ?? `eskie.wounds.token_mask.shatter.${center ? 'center' : 'side'}.01.${color}.no_base`;
     const revealOverlay = overlay.reveal ?? `eskie.texture_mask.tile_base.shatter.${center ? 'center' : 'side'}.01`;

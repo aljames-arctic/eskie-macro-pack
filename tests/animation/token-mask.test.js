@@ -5,8 +5,12 @@ import { adapter } from '../../src/adapters/index.js';
 import { setSocketlibInstance } from '../../src/adapters/modules/socketlib/instance.js';
 import { socketlibAdapter } from '../../src/adapters/modules/socketlib/socketlib-module-adapter.js';
 import { tokenMaskSockets } from '../../src/adapters/modules/socketlib/token-mask.js';
-import { tokenMaskEffect, tokenMaskTracker, createLocal } from '../../src/animation/mask/token-mask.js';
+import { tokenMaskEffect, tokenMaskTracker, createLocal, normalizeMaskConfig } from '../../src/animation/mask/token-mask.js';
 import { smokeMask } from '../../src/animation/mask/smoke-mask.js';
+import { burnMask } from '../../src/animation/mask/burn-mask.js';
+import { shatterMask } from '../../src/animation/mask/shatter-mask.js';
+import { tearMask } from '../../src/animation/mask/tear-mask.js';
+import { log } from '../../src/lib/logger.js';
 
 function createMaskHarness({
     activeModules = ['monks-active-tiles', 'token-attacher', 'eskie-effects', 'socketlib'],
@@ -417,3 +421,58 @@ test('createLocal hides concrete placeable via object.visible when deleteObject 
         await h.restore();
     }
 });
+
+test('normalizeMaskConfig maps deprecated deleteToken to deleteObject with a warning and respects explicit deleteObject', () => {
+    const warnings = [];
+    const origWarn = log.warn;
+    log.warn = (...args) => warnings.push(args.join(' '));
+    try {
+        // Canonical deleteObject passes through silently
+        const canonical = { deleteObject: true, color: 'red' };
+        assert.strictEqual(normalizeMaskConfig(canonical, 'eskie.mask.smoke'), canonical);
+        assert.equal(warnings.length, 0);
+
+        // Deprecated deleteToken maps cleanly without mutating caller input
+        const legacy = { deleteToken: true, color: 'blue' };
+        const normalized = normalizeMaskConfig(legacy, 'eskie.mask.smoke');
+        assert.deepEqual(normalized, { deleteObject: true, color: 'blue' });
+        assert.equal('deleteToken' in normalized, false, 'Legacy deleteToken key must be stripped');
+        assert.equal(legacy.deleteToken, true, 'Caller input object must not be mutated');
+        assert.equal(warnings.length, 1);
+        assert.match(warnings[0], /deleteToken.*deprecated.*deleteObject/i);
+
+        // Explicit deleteObject takes precedence when both keys are provided
+        warnings.length = 0;
+        const both = normalizeMaskConfig({ deleteObject: false, deleteToken: true }, 'eskie.mask.smoke');
+        assert.deepEqual(both, { deleteObject: false });
+        assert.equal(warnings.length, 1);
+    } finally {
+        log.warn = origWarn;
+    }
+});
+
+test('mask effects delete the token and warn exactly once when called with deprecated deleteToken: true', async () => {
+    for (const [name, maskModule] of [
+        ['smoke', smokeMask],
+        ['burn', burnMask],
+        ['shatter', shatterMask],
+        ['tear', tearMask]
+    ]) {
+        const warnings = [];
+        const origWarn = log.warn;
+        log.warn = (...args) => warnings.push(args.join(' '));
+        const h = createMaskHarness();
+        try {
+            await adapter.init();
+            await maskModule.play(h.token, { deleteToken: true });
+            const deprecationWarnings = warnings.filter(msg => /deleteToken.*deprecated/i.test(msg));
+            assert.equal(deprecationWarnings.length, 1, `${name} mask should emit exactly one deleteToken deprecation warning`);
+            assert.equal(h.tilesMap.size, 0, `${name} mask should clean up all temporary tiles`);
+            assert.equal(h.token.deleted, true, `${name} mask should delete target token when deleteToken: true is passed`);
+        } finally {
+            log.warn = origWarn;
+            await h.restore();
+        }
+    }
+});
+

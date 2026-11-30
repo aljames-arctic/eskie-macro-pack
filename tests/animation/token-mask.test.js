@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { adapter } from '../../src/adapters/index.js';
 import { setSocketlibInstance } from '../../src/adapters/modules/socketlib/instance.js';
 import { socketlibAdapter } from '../../src/adapters/modules/socketlib/socketlib-module-adapter.js';
-import { tokenMaskEffect, tokenMaskTracker } from '../../src/animation/mask/token-mask.js';
+import { tokenMaskSockets } from '../../src/adapters/modules/socketlib/token-mask.js';
+import { tokenMaskEffect, tokenMaskTracker, createLocal } from '../../src/animation/mask/token-mask.js';
 import { smokeMask } from '../../src/animation/mask/smoke-mask.js';
 
 function createMaskHarness({
@@ -23,6 +24,7 @@ function createMaskHarness({
     const origModules = game.modules;
     const origUser = game.user;
     const origUsers = game.users;
+    const origTime = game.time;
     const origScene = canvas.scene;
     const origTokens = canvas.tokens;
     const origTiles = canvas.tiles;
@@ -40,6 +42,7 @@ function createMaskHarness({
     game.user = { id: 'gm-1', name: 'GM', isGM: true };
     game.userId = 'gm-1';
     game.users = [{ id: 'gm-1', active: true, viewedScene: 'scene-1' }];
+    game.time = { get serverTime() { return Date.now(); } };
 
     const regHandlers = new Map();
     const mockSocket = {
@@ -179,6 +182,9 @@ function createMaskHarness({
         }
     };
 
+    const origGetEffects = Sequencer.EffectManager.getEffects;
+    Sequencer.EffectManager.getEffects = () => [];
+
     return {
         token,
         tilesMap,
@@ -186,9 +192,11 @@ function createMaskHarness({
         detachCalls,
         restore: async () => {
             tokenMaskTracker.clear();
+            Sequencer.EffectManager.getEffects = origGetEffects;
             game.modules = origModules;
             game.user = origUser;
             game.users = origUsers;
+            game.time = origTime;
             canvas.scene = origScene;
             canvas.tokens = origTokens;
             canvas.tiles = origTiles;
@@ -332,6 +340,79 @@ test('playSocketed detaches, destroys tiles, and clears tracker if broadcast fai
         assert.equal(h.detachCalls.length, 1, 'Attached tiles must be detached before deletion on broadcast failure');
         assert.equal(h.tilesMap.size, 0, 'All created tiles must be destroyed on broadcast failure');
         assert.equal(tokenMaskTracker.size, 0, 'Tracker entry must be cleared on broadcast failure');
+    } finally {
+        await h.restore();
+    }
+});
+
+test('cleanUpTokenMask explicitly detaches Mass Edit links using the concrete target object before batched tile deletion', async () => {
+    const events = [];
+    const h = createMaskHarness({
+        activeModules: ['monks-active-tiles', 'multi-token-edit', 'eskie-effects', 'socketlib'],
+        detachImpl: async ([el], tok) => {
+            events.push(`detach:${el.id}:${tok?.id}`);
+        }
+    });
+    const origDelete = canvas.scene.deleteEmbeddedDocuments.bind(canvas.scene);
+    canvas.scene.deleteEmbeddedDocuments = async (type, ids) => {
+        events.push(`delete:${ids.join(',')}`);
+        return origDelete(type, ids);
+    };
+    try {
+        await adapter.init();
+        // Seed 3 tiles WITHOUT a multi-token-edit.parent flag (simulating Mass Edit Linker storage)
+        for (const id of ['m-tile-1', 'm-tile-2', 'm-tile-3']) {
+            h.tilesMap.set(id, { id, documentName: 'Tile', flags: {} });
+        }
+
+        await tokenMaskSockets.cleanUpTokenMask(h.token.id, 'anim-me-1', ['m-tile-1', 'm-tile-2', 'm-tile-3'], false);
+
+        assert.equal(h.detachCalls.length, 3, 'Mass Edit removeLinks must be called for every temporary tile');
+        for (const call of h.detachCalls) {
+            assert.equal(call.kind, 'mass-edit');
+            assert.equal(call.tok, h.token, 'Concrete target placeable must be passed to Mass Edit removeLinks');
+        }
+        assert.deepEqual(h.deletedBatches, [['m-tile-1', 'm-tile-2', 'm-tile-3']], 'Temporary tiles should be deleted in a single batch');
+        assert.equal(events[events.length - 1], 'delete:m-tile-1,m-tile-2,m-tile-3', 'Tile deletion must happen strictly after detach');
+        assert.equal(h.token.deleted, false, 'Target token must remain intact when deleteObject is false');
+    } finally {
+        await h.restore();
+    }
+});
+
+test('createLocal hides concrete placeable via object.visible when deleteObject is true and keeps visible when false', async () => {
+    const h = createMaskHarness();
+    try {
+        await adapter.init();
+        const tileIds = ['vis-1', 'vis-2', 'vis-3'];
+        for (const id of tileIds) {
+            h.tilesMap.set(id, {
+                id,
+                documentName: 'Tile',
+                object: { sourceElement: { currentTime: 0 }, mesh: {}, visible: true },
+                async update(u) { Object.assign(this, u); }
+            });
+        }
+
+        // deleteObject: false keeps object.visible === true
+        h.token.visible = true;
+        const seqKeep = await createLocal(h.token, tileIds, 'anim-keep', {
+            tokenOverlayPath: '/assets/smoke.webm',
+            deleteObject: false,
+            initiatorUserId: 'gm-1'
+        });
+        await seqKeep.play();
+        assert.equal(h.token.visible, true, 'Placeable must remain visible when deleteObject is false');
+
+        // deleteObject: true sets object.visible = false directly on the placeable
+        h.token.visible = true;
+        const seqDel = await createLocal(h.token, tileIds, 'anim-del', {
+            tokenOverlayPath: '/assets/smoke.webm',
+            deleteObject: true,
+            initiatorUserId: 'gm-1'
+        });
+        await seqDel.play();
+        assert.equal(h.token.visible, false, 'Placeable must be hidden locally via object.visible when deleteObject is true');
     } finally {
         await h.restore();
     }

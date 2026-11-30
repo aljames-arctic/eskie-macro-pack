@@ -280,8 +280,8 @@ async function createLocal(object: any, tileIds: string[], animationId: string, 
             });
 
             // If the object is going to be deleted, hide it locally as well to prevent it from popping back
-            if (deleteObject && object?.object) {
-                object.object.visible = false;
+            if (deleteObject) {
+                object.visible = false;
             }
 
             await Sequencer.EffectManager.endEffects({ name: label });

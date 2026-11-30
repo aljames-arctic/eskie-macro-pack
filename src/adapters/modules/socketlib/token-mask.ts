@@ -1,7 +1,6 @@
-
 import { log } from '../../../lib/logger.js';
+import { MODULE_ID } from '../../../lib/constants.js';
 import { socketlib } from "./instance.js";
-import { socket } from "./socketlib-module-adapter.js";
 import { tokenMaskEffect, tokenMaskTracker, playLocal, stopLocal } from "../../../animation/mask/token-mask.js";
 import { tile } from "./tile.js";
 import { adapter } from "../../index.js";
@@ -78,30 +77,43 @@ async function cleanUpTokenMask(tokenId: any, animationId: any, tileIds: any, de
     if (!game.user.isGM) {
         return socketlib.executeAsGM("cleanUpTokenMask", tokenId, animationId, tileIds, deleteObject);
     }
-    
+
     log.debug(`cleanUpTokenMask | Cleaning up database for object ${tokenId} (Session: ${animationId}). Delete object: ${deleteObject}`);
 
-    // Direct tile destruction: tile.destroy automatically detaches each tile before deletion
+    const object = adapter.getPlaceable(tokenId);
+
+    // Explicitly detach tiles from the target placeable before deleting them so Mass Edit / Token Attacher
+    // receive the concrete parent target even when flag-based parent discovery is unavailable.
     if (tileIds && tileIds.length > 0) {
+        if (object) {
+            const tiles = tileIds.map((id: string) => (canvas as any).scene?.tiles?.get(id)).filter(Boolean);
+            if (tiles.length > 0) {
+                try {
+                    await adapter.detachPlaceableElements(tiles, object);
+                } catch (err) {
+                    log.warn(`cleanUpTokenMask | Error detaching temporary tiles from ${tokenId} for session ${animationId}:`, err);
+                }
+            }
+        }
+
         try {
-            await Promise.all(tileIds.map((tileId: any) => tile.destroy(tileId)));
+            await tile.destroy(tileIds, { detach: !object });
         } catch (err) {
             log.warn(`cleanUpTokenMask | Error deleting temporary tiles for session ${animationId}:`, err);
         }
     }
 
-    const object = adapter.getPlaceable(tokenId);
     if (object) {
-        const doc = object.document ?? object;
+        const doc = object.document;
         if (deleteObject) {
             try {
                 await doc.delete();
             } catch (err) {
                 log.warn(`cleanUpTokenMask | Error deleting target object ${tokenId}:`, err);
             }
-        } else if (animationId && typeof doc.unsetFlag === 'function') {
+        } else if (animationId && doc.unsetFlag) {
             try {
-                await doc.unsetFlag('eskie-macros', `token-masks.${animationId}`);
+                await doc.unsetFlag(MODULE_ID, `token-masks.${animationId}`);
             } catch (err) {
                 log.warn(`cleanUpTokenMask | Error unsetting flag for session ${animationId}:`, err);
             }

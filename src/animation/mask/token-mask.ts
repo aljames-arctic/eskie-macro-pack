@@ -27,6 +27,20 @@ const DEFAULT_CONFIG = {
     animationId: undefined
 }
 
+function verifyAttachmentDependencies(isTile: boolean): void {
+    if (isTile) {
+        dependency.required([
+            { id: 'multi-token-edit', ref: "Baileywiki Mass Edit" }
+        ]);
+        return;
+    }
+
+    dependency.someRequired([
+        { id: 'token-attacher', ref: "Token Attacher" },
+        { id: 'multi-token-edit', ref: "Baileywiki Mass Edit" }
+    ]);
+}
+
 /* Works for tokens and tiles */
 async function createMaskTiles(object: any, config: any = {}) {
     const { widthPx, heightPx } = adapter.getTokenDimensions(object);
@@ -66,19 +80,53 @@ async function createMaskTiles(object: any, config: any = {}) {
 
     const revealMaskUpdates = adapter.deepClone(revealMaskUpdatesBase);
 
-    // Create all tiles in database in parallel
-    const [[objectRevealMask], [sceneRevealMask], [objectShapeMask]] = await Promise.all([
+    // Create all tiles in database in parallel and roll back any created tiles on partial failure
+    const creationResults = await Promise.allSettled([
         socket.tile.create(revealMaskUpdatesBase),
         socket.tile.create(revealMaskUpdates),
         socket.tile.create(objectShapeMaskUpdates)
     ]);
 
+    const createdTiles = creationResults
+        .filter((result): result is PromiseFulfilledResult<any[]> => result.status === 'fulfilled')
+        .map(result => result.value?.[0])
+        .filter(Boolean);
+    const firstRejection = creationResults.find(
+        (result): result is PromiseRejectedResult => result.status === 'rejected'
+    );
+
+    if (firstRejection || createdTiles.length < 3) {
+        const createdIds = createdTiles.map(t => t.id).filter(Boolean);
+        if (createdIds.length > 0) {
+            try {
+                await socket.tile.destroy(createdIds, { detach: false });
+            } catch (cleanupErr) {
+                log.warn("tokenMaskEffect.createMaskTiles | Error cleaning up partial tiles after creation failure:", cleanupErr);
+            }
+        }
+        throw firstRejection?.reason ?? new Error("tokenMaskEffect.createMaskTiles: Failed to create all three mask tiles.");
+    }
+
+    const [objectRevealMask, sceneRevealMask, objectShapeMask] = createdTiles;
+
     // Wait for all three tiles to replicate to all active clients in parallel
-    await Promise.all([
-        socket.tile.sync(objectRevealMask.id),
-        socket.tile.sync(sceneRevealMask.id),
-        socket.tile.sync(objectShapeMask.id)
-    ]);
+    try {
+        await Promise.all([
+            socket.tile.sync(objectRevealMask.id),
+            socket.tile.sync(sceneRevealMask.id),
+            socket.tile.sync(objectShapeMask.id)
+        ]);
+    } catch (syncErr) {
+        const createdIds = [objectRevealMask.id, sceneRevealMask.id, objectShapeMask.id].filter(Boolean);
+        if (createdIds.length > 0) {
+            try {
+                await socket.tile.destroy(createdIds, { detach: false });
+            } catch (cleanupErr) {
+                log.warn("tokenMaskEffect.createMaskTiles | Error cleaning up tiles after sync failure:", cleanupErr);
+            }
+        }
+        throw syncErr;
+    }
 
     return [objectRevealMask, sceneRevealMask, objectShapeMask];
 }
@@ -281,6 +329,7 @@ async function create(object: any, config: any = {}) {
     dependency.required([
         { id: 'monks-active-tiles', ref: "Monk's Active Tile Triggers" }
     ]);
+    verifyAttachmentDependencies(isTile);
 
     let seq = new Sequence();
     seq.thenDo(async () => {
@@ -298,6 +347,9 @@ async function create(object: any, config: any = {}) {
 async function playSocketed(object: any, config: any = {}) {
     const { id, deleteObject, revealOverlay, tokenOverlay, rotation, tint } = adapter.mergeObject(DEFAULT_CONFIG, config);
 
+    // 0. Validate attachment dependencies before creating any database tiles
+    verifyAttachmentDependencies(adapter.isDocumentOfType(object, 'Tile'));
+
     // Pre-resolve paths
     const tokenOverlayPath = absolutePath(tokenOverlay);
     const revealOverlayPath = absolutePath(revealOverlay);
@@ -308,58 +360,86 @@ async function playSocketed(object: any, config: any = {}) {
     const tiles = await createMaskTiles(object, { revealOverlay, rotation });
     const tileIds = tiles.map(t => t.id);
 
-    // 2. Attach tiles to object
-    await adapter.attachPlaceableElements(tiles, object);
+    let attached = false;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-    // 4. Set up the tracking promise for all active users
-    const activeUserIds = game.users.filter(u => u.active).map(u => u.id);
+    try {
+        // 2. Attach tiles to object
+        await adapter.attachPlaceableElements(tiles, object);
+        attached = true;
 
-    let resolvePromise: any;
-    const promise = new Promise((resolve) => {
-        resolvePromise = resolve;
-    });
+        // 4. Set up the tracking promise for all active users
+        const activeUserIds = game.users.filter(u => u.active).map(u => u.id);
 
-    // Safety timeout (15 seconds)
-    const timeoutId = setTimeout(async () => {
-        const tracker = tokenMaskTracker.get(animationId);
-        if (tracker) {
-            log.warn(`tokenMaskEffect | Tracker TIMEOUT hit for object ${object.id} (Session: ${animationId})! Cleaning up.`);
-            await socketlib.executeAsGM("cleanUpTokenMask", object.id, animationId, tracker.tileIds, tracker.deleteObject);
-            tracker.resolve();
+        let resolvePromise: any;
+        const promise = new Promise((resolve) => {
+            resolvePromise = resolve;
+        });
+
+        // Safety timeout (15 seconds)
+        timeoutId = setTimeout(async () => {
+            const tracker = tokenMaskTracker.get(animationId);
+            if (tracker) {
+                log.warn(`tokenMaskEffect | Tracker TIMEOUT hit for object ${object.id} (Session: ${animationId})! Cleaning up.`);
+                await socketlib.executeAsGM("cleanUpTokenMask", object.id, animationId, tracker.tileIds, tracker.deleteObject);
+                tracker.resolve();
+            }
+        }, 15000);
+
+        tokenMaskTracker.set(animationId, {
+            expected: new Set(activeUserIds),
+            received: new Set(),
+            tileIds: tileIds,
+            deleteObject: deleteObject,
+            resolve: () => {
+                clearTimeout(timeoutId);
+                tokenMaskTracker.delete(animationId);
+                resolvePromise();
+            }
+        });
+
+        // 5. Broadcast play event to all active clients
+        await socketlib.executeForEveryone(
+            'playTokenMaskLocal',
+            object.id,
+            tileIds,
+            game.user.id,
+            {
+                id,
+                rotation,
+                tint,
+                tokenOverlayPath,
+                revealOverlayPath,
+                animationId,
+                deleteObject
+            }
+        );
+
+        // 6. Wait for all clients to report completion
+        return promise;
+    } catch (err) {
+        if (timeoutId) clearTimeout(timeoutId);
+        tokenMaskTracker.delete(animationId);
+        log.error(`tokenMaskEffect | Setup failed for object ${object.id} (Session: ${animationId}); cleaning up temporary tiles.`, err);
+
+        if (attached) {
+            try {
+                await adapter.detachPlaceableElements(tiles, object);
+            } catch (detachErr) {
+                log.warn(`tokenMaskEffect | Error detaching temporary tiles during setup rollback:`, detachErr);
+            }
         }
-    }, 15000);
 
-    tokenMaskTracker.set(animationId, {
-        expected: new Set(activeUserIds),
-        received: new Set(),
-        tileIds: tileIds,
-        deleteObject: deleteObject,
-        resolve: () => {
-            clearTimeout(timeoutId);
-            tokenMaskTracker.delete(animationId);
-            resolvePromise();
+        if (tileIds.length > 0) {
+            try {
+                await socket.tile.destroy(tileIds, { detach: false });
+            } catch (destroyErr) {
+                log.warn(`tokenMaskEffect | Error destroying temporary tiles during setup rollback:`, destroyErr);
+            }
         }
-    });
 
-    // 5. Broadcast play event to all active clients
-    await socketlib.executeForEveryone(
-        'playTokenMaskLocal',
-        object.id,
-        tileIds,
-        game.user.id,
-        {
-            id,
-            rotation,
-            tint,
-            tokenOverlayPath,
-            revealOverlayPath,
-            animationId,
-            deleteObject
-        }
-    );
-
-    // 6. Wait for all clients to report completion
-    return promise;
+        throw err;
+    }
 }
 
 /**

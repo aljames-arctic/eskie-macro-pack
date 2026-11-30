@@ -39,7 +39,13 @@ async function waitForTileReplication(tileId: any) {
     });
 
     // Broadcast verification request to everyone
-    await socketlib.executeForEveryone("verifyTileReceivedLocal", tileId, game.user.id, trackerId);
+    try {
+        await socketlib.executeForEveryone("verifyTileReceivedLocal", tileId, game.user.id, trackerId);
+    } catch (err) {
+        clearTimeout(timeoutId);
+        tileTrackers.delete(trackerId);
+        throw err;
+    }
 
     return promise;
 }

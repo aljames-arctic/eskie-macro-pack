@@ -8,6 +8,7 @@ import { armsOfHadar } from './template/arms-of-hadar.js';
 import { banishment } from './active-effect/banishment.js';
 import { battlemaster } from './battlemaster/index.js';
 import { benignTransportation } from './on-target/benign-transportation.js';
+import { blackPowderBoost } from './template/black-powder-boost.js';
 import { blastLock } from './template/blast-lock.js';
 import { bless } from './active-effect/bless.js';
 import { burningHands } from './template/burning-hands.js';
@@ -50,6 +51,7 @@ import { eyesOfNight } from './target/eyesOfNight.js';
 import { faerieFire } from './template/faerie-fire.js';
 import { farStep } from './token/far-step.js';
 import { fightingSpirit } from './active-effect/fighting-spirit.js';
+import { finalShot } from './target/final-shot.js';
 import { fingerOfDeath } from './target/fingerOfDeath.js';
 import { fireBlast } from './target/fire-blast.js';
 import { firecracker } from './template/firecracker.js';
@@ -90,11 +92,13 @@ import { psychicTeleportation } from './template/psychic-teleportation.js';
 import { rage } from './active-effect/rage/index.js';
 import { rapidStrike } from './on-target/rapid-strike.js';
 import { revivify } from './target/revivify.js';
+import { ricochetShot } from './target/ricochet-shot.js';
 import { romanCandle } from './target/roman-candle.js';
 import { sandevistan } from './active-effect/sandevistan.js';
 import { sanctuary } from './target/sanctuary.js';
 import { shapechange } from './active-effect/shapechange.js';
 import { shatterMask } from '../mask/shatter-mask.js';
+import { shatteringShot } from './template/shattering-shot.js';
 import { shockingGrasp } from './target/shocking-grasp.js';
 import { shuffle } from './multi-token/shuffle.js';
 import { silence } from './template/silence.js';
@@ -137,6 +141,7 @@ export const effect = {
     battlemaster,
     battleMaster: battlemaster,
     benignTransportation,
+    blackPowderBoost,
     blastLock,
     bless,
     blurredVision,
@@ -176,6 +181,7 @@ export const effect = {
     faerieFire,
     farStep,
     fightingSpirit,
+    finalShot,
     fingerOfDeath,
     fireball,
     fireBlast,
@@ -217,11 +223,13 @@ export const effect = {
     rapidStrike,
     rayOfSickness,
     revivify,
+    ricochetShot,
     romanCandle,
     sandevistan,
     sanctuary,
     scorchingRay,
     shapechange,
+    shatteringShot,
     shockingGrasp,
     shuffle,
     silence,

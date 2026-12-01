@@ -98,7 +98,7 @@ async function selectMultiple(config: SelectPositionsConfig = {}): Promise<Posit
             } else if (hideFromPlayers) {
                 marker.forUsers(game.users.filter(u => u.isGM));
             }
-            marker.play();
+            await marker.play();
         }
     }
 
@@ -117,10 +117,7 @@ async function selectMultiple(config: SelectPositionsConfig = {}): Promise<Posit
  * @param {string} [prefix='Marker'] The prefix used when creating the markers.
  */
 async function clearMarkers(prefix: string = 'Marker'): Promise<void> {
-    const effects = Sequencer.EffectManager.getEffects().filter((e: any) => e.data?.name?.startsWith(prefix));
-    if (effects.length > 0) {
-        await Sequencer.EffectManager.endEffects({ effects });
-    }
+    await Sequencer.EffectManager.endEffects({ name: `${prefix}*` });
 }
 
 /**

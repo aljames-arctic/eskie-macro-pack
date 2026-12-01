@@ -21,7 +21,7 @@ const delay = -200;
 const startTime = 0;
 const showMarkers = true;
 const markerFile = 'jb2a.token_border.circle.static.blue.001';
-const markerScale = 0.5;
+const markerScale = 0.125;
 const markerNamePrefix = 'RicochetShotMarker';
 const markerTextStyle = {
     fontSize: 80,
@@ -58,7 +58,7 @@ if (maxBounces === null || maxBounces > 0) {
         index++;
 
         if (showMarkers) {
-            new Sequence()
+            await new Sequence()
                 .effect()
                 .file(closest(markerFile))
                 .scale(markerScale)
@@ -75,6 +75,12 @@ if (maxBounces === null || maxBounces > 0) {
 
 const sequence = new Sequence();
 
+if (showMarkers && positions.length > 0) {
+    sequence.thenDo(() => {
+        Sequencer.EffectManager.endEffects({ name: `${markerNamePrefix}*` });
+    });
+}
+
 for (let e = 0; e < positions.length + 1; e++) {
     const initialPosition = e === 0 ? token : positions[e - 1];
     const segmentTarget = e === positions.length ? finalTarget : positions[e];
@@ -86,13 +92,6 @@ for (let e = 0; e < positions.length + 1; e++) {
             .stretchTo(segmentTarget)
             .startTime(startTime)
             .waitUntilFinished(delay);
-
-    if (showMarkers && e < positions.length) {
-        const markerName = `${markerNamePrefix}${e + 1}`;
-        sequence.thenDo(() => {
-            Sequencer.EffectManager.endEffects({ name: markerName });
-        });
-    }
 }
 
 await sequence.play();

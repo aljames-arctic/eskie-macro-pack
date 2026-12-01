@@ -15,6 +15,7 @@ export interface RicochetShotConfig {
     startTime?: number;
     positions?: Array<{ x: number; y: number }>;
     showMarkers?: boolean;
+    markerScale?: number;
     markerNamePrefix?: string;
     sound?: SoundConfig;
     [key: string]: unknown;
@@ -27,6 +28,7 @@ const DEFAULT_CONFIG: RicochetShotConfig = {
     delay: -200,
     startTime: 0,
     showMarkers: true,
+    markerScale: 0.125,
     markerNamePrefix: 'RicochetShotMarker',
     sound: { ...DEFAULT_SOUND_CONFIG },
 };
@@ -42,6 +44,7 @@ async function create(token: Token, target: Token, config: RicochetShotConfig = 
     const bounceDelay = mConfig.delay ?? -200;
     const effectStartTime = mConfig.startTime ?? 0;
     const showMarkers = mConfig.showMarkers ?? true;
+    const markerScale = mConfig.markerScale ?? 0.125;
     const markerNamePrefix = mConfig.markerNamePrefix ?? 'RicochetShotMarker';
 
     let bouncePositions: Array<{ x: number; y: number }> = [];
@@ -54,6 +57,7 @@ async function create(token: Token, target: Token, config: RicochetShotConfig = 
             maxPositions: maxBounces,
             allowEmpty: true,
             showMarkers,
+            markerScale,
             localOnly: true,
             markerNamePrefix,
             crosshair: {
@@ -76,6 +80,13 @@ async function create(token: Token, target: Token, config: RicochetShotConfig = 
     }
 
     const sequence = new Sequence();
+
+    if (showMarkers && usedMarkerSelection && bouncePositions.length > 0) {
+        sequence.thenDo(() => {
+            posUtil.clearMarkers(markerNamePrefix);
+        });
+    }
+
     applySound(sequence, sound);
 
     // Chain each ricochet segment into a single Sequence from caster through bounce waypoints to final target
@@ -90,13 +101,6 @@ async function create(token: Token, target: Token, config: RicochetShotConfig = 
                 .stretchTo(segmentTarget)
                 .startTime(effectStartTime)
                 .waitUntilFinished(bounceDelay);
-
-        if (showMarkers && usedMarkerSelection && e < bouncePositions.length) {
-            const markerName = `${markerNamePrefix}${e + 1}`;
-            sequence.thenDo(() => {
-                posUtil.clearMarker(markerName);
-            });
-        }
     }
 
     return sequence;
@@ -120,4 +124,4 @@ export const ricochetShot = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('ricochetShot', 'ranged-target', 'eskie.effect.ricochetShot', DEFAULT_CONFIG, '0.0.2', 'Ricochet Shot');
+adapter.autorec.register('ricochetShot', 'ranged-target', 'eskie.effect.ricochetShot', DEFAULT_CONFIG, '0.0.3', 'Ricochet Shot');

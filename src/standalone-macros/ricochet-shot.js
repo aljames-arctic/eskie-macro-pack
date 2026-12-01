@@ -24,8 +24,8 @@ const markerFile = 'jb2a.token_border.circle.static.blue.001';
 const markerScale = 0.125;
 const markerNamePrefix = 'RicochetShotMarker';
 const markerTextStyle = {
-    fontSize: 80,
-    strokeThickness: 4,
+    fontSize: 20,
+    strokeThickness: 1,
     fill: 'white',
     stroke: '#bddbe8',
 };

@@ -22,7 +22,7 @@ test('new Discord Aug/Sept effects are exported on effect with standard contract
     const expected = [
         { key: 'blackPowderBoost', trigger: 'template', menu: 'templatefx', label: 'Black Powder Boost', version: '0.0.1' },
         { key: 'finalShot', trigger: 'ranged-target', menu: 'range', label: 'Final Shot', version: '0.0.1' },
-        { key: 'ricochetShot', trigger: 'ranged-target', menu: 'range', label: 'Ricochet Shot', version: '0.0.3' },
+        { key: 'ricochetShot', trigger: 'ranged-target', menu: 'range', label: 'Ricochet Shot', version: '0.0.4' },
         { key: 'shatteringShot', trigger: 'template', menu: 'templatefx', label: 'Shattering Shot', version: '0.0.1' },
     ];
 
@@ -254,12 +254,15 @@ test('ricochetShot supports unbounded and bounded maxBounces with quarter-size n
         assert.equal(crosshairCalls[2].label.text, 'Ricochet Point 3');
         assert.equal(crosshairCalls[3].label.text, 'Ricochet Point 4');
 
-        // 3 numbered local markers (at 0.125 scale) + 1 returned projectile Sequence
+        // 3 numbered local markers (at 0.125 scale, fontSize 20) + 1 returned projectile Sequence
         assert.equal(rec.sequences.length, 4);
         for (let i = 0; i < 3; i++) {
             const markerEff = rec.sequences[i].sections[0];
             assert.equal(markerEff.calls.find(c => c.method === 'name')?.args[0], `RicochetShotMarker${i + 1}`);
-            assert.equal(markerEff.calls.find(c => c.method === 'text')?.args[0], `${i + 1}`);
+            const textCall = markerEff.calls.find(c => c.method === 'text');
+            assert.equal(textCall?.args[0], `${i + 1}`);
+            assert.equal(textCall?.args[1]?.fontSize, 20);
+            assert.equal(textCall?.args[1]?.strokeThickness, 1);
             assert.equal(markerEff.calls.find(c => c.method === 'scale')?.args[0], 0.125);
             assert.equal(markerEff.calls.some(c => c.method === 'locally'), true);
             assert.equal(markerEff.calls.some(c => c.method === 'persist'), true);
@@ -464,6 +467,8 @@ test('standalone macros for all 4 new and 2 updated Discord Aug/Sept animations 
     });
     assert.equal(rsRes.sequences.length, 3, '2 numbered marker sequences + 1 projectile sequence');
     assert.equal(rsRes.sequences[0].sections[0].calls.find(c => c.method === 'text')?.args[0], '1');
+    assert.equal(rsRes.sequences[0].sections[0].calls.find(c => c.method === 'text')?.args[1]?.fontSize, 20);
+    assert.equal(rsRes.sequences[0].sections[0].calls.find(c => c.method === 'text')?.args[1]?.strokeThickness, 1);
     assert.equal(rsRes.sequences[1].sections[0].calls.find(c => c.method === 'text')?.args[0], '2');
     assert.equal(rsRes.sequences[0].sections[0].calls.find(c => c.method === 'scale')?.args[0], 0.125);
     assert.equal(rsRes.sequences[0].sections[0].calls.some(c => c.method === 'locally'), true);

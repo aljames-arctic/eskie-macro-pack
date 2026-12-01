@@ -16,6 +16,7 @@ export interface RicochetShotConfig {
     positions?: Array<{ x: number; y: number }>;
     showMarkers?: boolean;
     markerScale?: number;
+    markerTextStyle?: Record<string, unknown>;
     markerNamePrefix?: string;
     sound?: SoundConfig;
     [key: string]: unknown;
@@ -29,6 +30,12 @@ const DEFAULT_CONFIG: RicochetShotConfig = {
     startTime: 0,
     showMarkers: true,
     markerScale: 0.125,
+    markerTextStyle: {
+        fontSize: 20,
+        strokeThickness: 1,
+        fill: 'white',
+        stroke: '#bddbe8',
+    },
     markerNamePrefix: 'RicochetShotMarker',
     sound: { ...DEFAULT_SOUND_CONFIG },
 };
@@ -45,6 +52,7 @@ async function create(token: Token, target: Token, config: RicochetShotConfig = 
     const effectStartTime = mConfig.startTime ?? 0;
     const showMarkers = mConfig.showMarkers ?? true;
     const markerScale = mConfig.markerScale ?? 0.125;
+    const markerTextStyle = mConfig.markerTextStyle ?? DEFAULT_CONFIG.markerTextStyle;
     const markerNamePrefix = mConfig.markerNamePrefix ?? 'RicochetShotMarker';
 
     let bouncePositions: Array<{ x: number; y: number }> = [];
@@ -58,6 +66,7 @@ async function create(token: Token, target: Token, config: RicochetShotConfig = 
             allowEmpty: true,
             showMarkers,
             markerScale,
+            textStyle: markerTextStyle,
             localOnly: true,
             markerNamePrefix,
             crosshair: {
@@ -124,4 +133,4 @@ export const ricochetShot = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('ricochetShot', 'ranged-target', 'eskie.effect.ricochetShot', DEFAULT_CONFIG, '0.0.3', 'Ricochet Shot');
+adapter.autorec.register('ricochetShot', 'ranged-target', 'eskie.effect.ricochetShot', DEFAULT_CONFIG, '0.0.4', 'Ricochet Shot');

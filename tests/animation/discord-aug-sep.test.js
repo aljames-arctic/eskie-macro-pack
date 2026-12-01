@@ -20,10 +20,10 @@ function countOpacityZero(seq) {
 
 test('new Discord Aug/Sept effects are exported on effect with standard contracts and autorec entries', () => {
     const expected = [
-        { key: 'blackPowderBoost', trigger: 'template', menu: 'templatefx', label: 'Black Powder Boost' },
-        { key: 'finalShot', trigger: 'ranged-target', menu: 'range', label: 'Final Shot' },
-        { key: 'ricochetShot', trigger: 'ranged-target', menu: 'range', label: 'Ricochet Shot' },
-        { key: 'shatteringShot', trigger: 'template', menu: 'templatefx', label: 'Shattering Shot' },
+        { key: 'blackPowderBoost', trigger: 'template', menu: 'templatefx', label: 'Black Powder Boost', version: '0.0.1' },
+        { key: 'finalShot', trigger: 'ranged-target', menu: 'range', label: 'Final Shot', version: '0.0.1' },
+        { key: 'ricochetShot', trigger: 'ranged-target', menu: 'range', label: 'Ricochet Shot', version: '0.0.2' },
+        { key: 'shatteringShot', trigger: 'template', menu: 'templatefx', label: 'Shattering Shot', version: '0.0.1' },
     ];
 
     for (const item of expected) {
@@ -39,7 +39,7 @@ test('new Discord Aug/Sept effects are exported on effect with standard contract
         const aaMenu = adapter.autorec.aa.menu[item.menu];
         const entry = aaMenu.find(e => e.label === item.label);
         assert.ok(entry, `${item.label} must be registered in AA menu '${item.menu}'`);
-        assert.equal(entry.metaData.version, '0.0.1');
+        assert.equal(entry.metaData.version, item.version);
     }
 
     for (const macro of ['black-powder-boost.js', 'final-shot.js', 'ricochet-shot.js', 'shattering-shot.js']) {
@@ -70,6 +70,7 @@ const TEST_DB_PATHS = [
     'jb2a.explosion.shrapnel.bomb.01.red',
     'jb2a.explosion.07.purplepink',
     'jb2a.extras.tmfx.outflow.circle.01',
+    'jb2a.token_border.circle.static.blue.001',
 ];
 
 function withAssetModules(extra = []) {
@@ -200,7 +201,126 @@ test('ricochetShot module chains all bounce segments into a single returned Sequ
         assert.deepEqual(effects[1].calls.find(c => c.method === 'stretchTo')?.args[0], waypoints[1]);
         assert.deepEqual(effects[2].calls.find(c => c.method === 'atLocation')?.args[0], waypoints[1]);
         assert.equal(effects[2].calls.find(c => c.method === 'stretchTo')?.args[0], target);
+        assert.equal(
+            rec.sequences[0].sections.some(s => s.type === 'thenDo'),
+            false,
+            'pre-supplied positions do not spawn or clear markers'
+        );
     } finally {
+        restoreMods();
+        rec.restore();
+    }
+});
+
+test('ricochetShot supports unbounded and bounded maxBounces with numbered local bounce markers and cleanup', async () => {
+    const rec = installRecordingSequence();
+    const restoreMods = withAssetModules();
+    const origCrosshair = Sequencer.Crosshair;
+    const origEndEffects = Sequencer.EffectManager.endEffects;
+    const origGetEffects = Sequencer.EffectManager.getEffects;
+    try {
+        assert.equal(effect.ricochetShot.default_config.maxBounces, null, 'maxBounces defaults to null (unbounded)');
+        assert.equal(effect.ricochetShot.default_config.showMarkers, true);
+
+        const caster = makeToken('rsM1', 100, 100);
+        const target = makeToken('rsM2', 600, 100);
+        const crosshairCalls = [];
+        const endedEffects = [];
+
+        Sequencer.EffectManager.endEffects = async (opts) => {
+            endedEffects.push(opts);
+        };
+
+        // 1. Unbounded mode (maxBounces omitted): selects 3 points until cancelled
+        const unboundedClicks = [
+            { x: 200, y: 200 },
+            { x: 350, y: 150 },
+            { x: 450, y: 300 },
+            { cancelled: true },
+        ];
+        let clickIdx = 0;
+        Sequencer.Crosshair = {
+            show: async (cfg) => {
+                crosshairCalls.push(cfg);
+                return unboundedClicks[clickIdx++];
+            },
+        };
+
+        const seq1 = await effect.ricochetShot.create(caster, target);
+        assert.ok(seq1);
+        assert.equal(crosshairCalls.length, 4, 'unbounded mode loops until right-click/cancel');
+        assert.equal(crosshairCalls[0].label.text, 'Ricochet Point 1');
+        assert.equal(crosshairCalls[1].label.text, 'Ricochet Point 2');
+        assert.equal(crosshairCalls[2].label.text, 'Ricochet Point 3');
+        assert.equal(crosshairCalls[3].label.text, 'Ricochet Point 4');
+
+        // 3 numbered local markers + 1 returned projectile Sequence
+        assert.equal(rec.sequences.length, 4);
+        for (let i = 0; i < 3; i++) {
+            const markerEff = rec.sequences[i].sections[0];
+            assert.equal(markerEff.calls.find(c => c.method === 'name')?.args[0], `RicochetShotMarker${i + 1}`);
+            assert.equal(markerEff.calls.find(c => c.method === 'text')?.args[0], `${i + 1}`);
+            assert.equal(markerEff.calls.some(c => c.method === 'locally'), true);
+            assert.equal(markerEff.calls.some(c => c.method === 'persist'), true);
+        }
+
+        const shotSeq = rec.sequences[3];
+        const shotEffects = shotSeq.sections.filter(s => s.type === 'effect');
+        assert.equal(shotEffects.length, 4, '3 bounce points produce 4 projectile segments');
+        const clearCallbacks = shotSeq.sections.filter(s => s.type === 'thenDo');
+        assert.equal(clearCallbacks.length, 3, 'each bounce point schedules marker cleanup on arrival');
+        for (const cb of clearCallbacks) {
+            await cb.initArgs[0]();
+        }
+        assert.deepEqual(endedEffects, [
+            { name: 'RicochetShotMarker1' },
+            { name: 'RicochetShotMarker2' },
+            { name: 'RicochetShotMarker3' },
+        ]);
+
+        // 2. Bounded mode (maxBounces: 2): stops automatically at 2 clicks
+        crosshairCalls.length = 0;
+        const seqStartIdx = rec.sequences.length;
+        const boundedClicks = [
+            { x: 220, y: 180 },
+            { x: 380, y: 240 },
+            { x: 500, y: 300 },
+        ];
+        clickIdx = 0;
+        Sequencer.Crosshair = {
+            show: async (cfg) => {
+                crosshairCalls.push(cfg);
+                return boundedClicks[clickIdx++];
+            },
+        };
+
+        const seq2 = await effect.ricochetShot.create(caster, target, { maxBounces: 2 });
+        assert.ok(seq2);
+        assert.equal(crosshairCalls.length, 2, 'bounded mode stops at maxBounces without prompting again');
+        assert.equal(crosshairCalls[0].label.text, 'Ricochet Point 1/2');
+        assert.equal(crosshairCalls[1].label.text, 'Ricochet Point 2/2');
+        const boundedShot = rec.sequences[seqStartIdx + 2];
+        assert.equal(boundedShot.sections.filter(s => s.type === 'effect').length, 3);
+
+        // 3. maxBounces: 0 skips crosshair entirely and fires direct shot
+        crosshairCalls.length = 0;
+        const directStartIdx = rec.sequences.length;
+        const seq3 = await effect.ricochetShot.create(caster, target, { maxBounces: 0 });
+        assert.ok(seq3);
+        assert.equal(crosshairCalls.length, 0);
+        assert.equal(rec.sequences[directStartIdx].sections.filter(s => s.type === 'effect').length, 1);
+
+        // 4. stop() clears lingering markers
+        endedEffects.length = 0;
+        const mockMarker = { data: { name: 'RicochetShotMarker1' } };
+        const mockOther = { data: { name: 'UnrelatedEffect' } };
+        Sequencer.EffectManager.getEffects = () => [mockMarker, mockOther];
+        await effect.ricochetShot.stop(caster, target);
+        assert.deepEqual(endedEffects, [{ effects: [mockMarker] }]);
+    } finally {
+        Sequencer.Crosshair = origCrosshair;
+        Sequencer.EffectManager.endEffects = origEndEffects;
+        Sequencer.EffectManager.getEffects = origGetEffects;
         restoreMods();
         rec.restore();
     }
@@ -344,12 +464,30 @@ test('standalone macros for all 4 new and 2 updated Discord Aug/Sept animations 
     assert.equal(fsRes.sequences.length, 1);
     assert.equal(fsRes.sequences[0].sections.filter(s => s.type === 'motion').length, 2);
 
-    // 3. ricochet-shot.js
+    // 3. ricochet-shot.js (unbounded default: 2 clicks + cancel -> 2 numbered markers + 3 projectile segments + cleanup)
     const rsRes = await runStandaloneMacro('ricochet-shot.js', {
-        crosshairResults: [{ x: 250, y: 250 }],
+        crosshairResults: [{ x: 250, y: 250 }, { x: 380, y: 200 }],
+        runThenDo: true,
     });
-    assert.equal(rsRes.sequences.length, 1);
-    assert.equal(rsRes.sequences[0].sections.filter(s => s.type === 'effect').length, 2);
+    assert.equal(rsRes.sequences.length, 3, '2 numbered marker sequences + 1 projectile sequence');
+    assert.equal(rsRes.sequences[0].sections[0].calls.find(c => c.method === 'text')?.args[0], '1');
+    assert.equal(rsRes.sequences[1].sections[0].calls.find(c => c.method === 'text')?.args[0], '2');
+    assert.equal(rsRes.sequences[0].sections[0].calls.some(c => c.method === 'locally'), true);
+    assert.equal(rsRes.sequences[2].sections.filter(s => s.type === 'effect').length, 3);
+    assert.deepEqual(rsRes.effectEnds, [
+        { name: 'RicochetShotMarker1' },
+        { name: 'RicochetShotMarker2' },
+    ]);
+
+    // 3b. ricochet-shot.js with bounded scope.maxBounces = 1 stops after 1 click
+    const rsBounded = await runStandaloneMacro('ricochet-shot.js', {
+        crosshairResults: [{ x: 250, y: 250 }, { x: 380, y: 200 }],
+        scope: { maxBounces: 1 },
+        runThenDo: true,
+    });
+    assert.equal(rsBounded.sequences.length, 2, '1 numbered marker sequence + 1 projectile sequence');
+    assert.equal(rsBounded.sequences[1].sections.filter(s => s.type === 'effect').length, 2);
+    assert.deepEqual(rsBounded.effectEnds, [{ name: 'RicochetShotMarker1' }]);
 
     // 4. shattering-shot.js
     const ssRes = await runStandaloneMacro('shattering-shot.js', {

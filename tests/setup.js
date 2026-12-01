@@ -51,6 +51,7 @@ globalThis.Sequence = class Sequence {
 };
 globalThis.Sequencer = {
     EffectManager: {
+        getEffects: () => [],
         endEffects: () => {}
     },
     MotionManager: {

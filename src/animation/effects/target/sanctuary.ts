@@ -1,170 +1,139 @@
-// Original Author: EskieMoh#2969
+// Original Author: .eskie (EskieMoh#2969)
 // Modular Conversion: bakanabaka
 
 import { closest } from '../../../lib/filemanager.js';
+import { settingsOverride } from '../../../lib/settings.js';
+import { adapter } from '../../../adapters/index.js';
+import { applySound, DEFAULT_SOUND_CONFIG } from '../../utils/sound.js';
 
-import { adapter } from "../../../adapters/index.js";
-import { applySound, DEFAULT_SOUND_CONFIG } from "../../utils/sound.js";
-const DEFAULT_CONFIG = {
+export interface SanctuaryConfig {
+    id?: string;
+    glowColor?: string;
+    sound?: SoundConfig;
+    [key: string]: unknown;
+}
+
+const DEFAULT_CONFIG: SanctuaryConfig = {
     id: 'Sanctuary',
+    glowColor: '#ffffff',
     sound: { ...DEFAULT_SOUND_CONFIG },
 };
 
-async function create(token: Token, target: Token, config: any = {}) {
-    const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const { sound } = mConfig;
-    let seq = new Sequence();
-    applySound(seq, sound);
-    seq = seq
-        .effect()
-            .atLocation(token)
-            .file(closest(`jb2a.markers.light.complete.yellow`))
-            .scaleToObject(2)
-            .scaleIn(0, 600, {ease: "easeOutCubic"})
-            .belowTokens()
-            .fadeOut(2000)
-            .duration(5000)
-            .zIndex(1)
-            .filter("ColorMatrix", {saturate:-1, brightness:1.5})
+function _addSanctuaryAura(sequence: Sequence, target: Token, label: string, glowColor: string): void {
+    const targetRotation = adapter.getTokenRotation(target);
 
-        .wait(250)
+    // Overhead white god ray illuminating the warded target
+    sequence.effect()
+        .name(label)
+        .file(closest('eskie.environment.lighting.god_ray.02.white'))
+        .attachTo(target, { bindRotation: false })
+        .scaleToObject(3, { considerTokenScale: true })
+        .fadeIn(1000, { ease: 'easeInCubic' })
+        .fadeOut(1500, { ease: 'easeInSine' })
+        .opacity(0.45)
+        .spriteOffset({ y: -0.35 }, { gridUnits: true })
+        .aboveLighting()
+        .persist();
 
-        .effect()
-            .atLocation(token)
-            .file(closest(`jb2a.magic_signs.circle.02.conjuration.loop.blue`))
-            .scaleToObject(1.25)
-            .rotateIn(180, 600, {ease: "easeOutCubic"})
-            .scaleIn(0, 600, {ease: "easeOutCubic"})
-            .loopProperty('sprite', "rotation", { from: 0, to: -360, duration: 10000})
-            .belowTokens()
-            .fadeOut(2000)
-            .zIndex(0)
-            .filter("ColorMatrix", {hue:-5, saturate:-0.5, brightness:1.25})
+    // Desaturated luminous butterflies orbiting the warded target
+    sequence.effect()
+        .name(label)
+        .file(closest('jb2a.butterflies.single.blue'))
+        .attachTo(target, { bindRotation: false })
+        .scaleToObject(1.5, { considerTokenScale: true })
+        .fadeIn(1000, { ease: 'easeInCubic' })
+        .fadeOut(1500, { ease: 'easeInSine' })
+        .persist()
+        .filter('ColorMatrix', { brightness: 1.35, saturate: -1 });
 
-        .effect()
-            .atLocation(token)
-            .file(closest(`jb2a.magic_signs.circle.02.conjuration.loop.blue`))
-            .scaleToObject(1.25)
-            .rotateIn(180, 600, {ease: "easeOutCubic"})
-            .scaleIn(0, 600, {ease: "easeOutCubic"})
-            .loopProperty('sprite', "rotation", { from: 0, to: -360, duration: 10000})
-            .belowTokens(true)
-            .filter("ColorMatrix", {saturate:-1, brightness:2})
-            .filter("Blur", { blurX: 5, blurY: 10 })
-            .zIndex(0.1)
-            .duration(1200)
-            .fadeIn(200, {ease: "easeOutCirc", delay: 500})
-            .fadeOut(300, {ease: "linear"})
+    // Desaturated protective ground ring underneath the warded target
+    sequence.effect()
+        .name(label)
+        .file(closest('jb2a.bless.200px.loop.blue'))
+        .attachTo(target)
+        .scaleToObject(1.5, { considerTokenScale: true })
+        .opacity(0.5)
+        .fadeIn(1000, { ease: 'easeInCubic' })
+        .fadeOut(1500, { ease: 'easeInSine' })
+        .persist()
+        .belowTokens()
+        .filter('ColorMatrix', { brightness: 1.35, saturate: -1 });
 
-        .wait(250)
-
-        .effect()
-            .copySprite(target)
-            .spriteRotation(-target.document.rotation)
-            .atLocation(target)
-            .scaleToObject(1, { considerTokenScale: true })
-            .duration(2000)
-            .fadeIn(2000)
-            .filter("ColorMatrix", {saturate:-1, brightness:10})
-            .filter("Blur", { blurX: 5, blurY: 10 })
-            .opacity(0.5)
-            .waitUntilFinished(-1500)
-
-        .effect()
-            .file(closest("jb2a.extras.tmfx.border.circle.outpulse.01.normal"))
-            .atLocation(target)
-            .scaleToObject(3.25 * target.document.texture.scaleX)
-            .delay(1200)
-
-        .effect()
-            .file(closest("jb2a.fireflies.few.02.yellow"))
-            .name(`${target.name} Sanctuary`)
-            .scaleToObject(2 * target.document.texture.scaleX)
-            .opacity(1)
-            .fadeIn(2000)
-            .filter("ColorMatrix", {saturate:-1, brightness:2})
-            .persist()
-            .private()
-            .attachTo(target, {bindRotation: false})
-            .fadeOut(750)
-            .zIndex(3)
-            .delay(1200)
-
-        .effect()
-            .file(closest("jb2a.extras.tmfx.inflow.circle.03"))
-            .name(`${target.name} Sanctuary`)
-            .atLocation(target)
-            .scaleToObject(target.document.texture.scaleX)
-            .opacity(0.75)
-            .persist()
-            .private()
-            .attachTo(target)
-            .fadeIn(1000)
-            .fadeOut(500)
-            .zIndex(1)
-            .delay(1200)
-
-        .effect()
-            .file(closest("jb2a.extras.tmfx.outflow.circle.02"))
-            .atLocation(target)
-            .fadeIn(200)
-            .opacity(0.25)
-            .duration(10000)
-            .scaleToObject(3 * target.document.texture.scaleX)
-            .fadeOut(500)
-            .belowTokens()
-            .delay(1200)
-
-        .effect()
-            .file(closest("jb2a.particles.outward.blue.01.03"))
-            .atLocation(target)
-            .filter("ColorMatrix", {saturate:-1, brightness:2})
-            .fadeIn(200, {ease: "easeInExpo"})
-            .duration(10000)
-            .opacity(0.25)
-            .scaleToObject(3 * target.document.texture.scaleX)
-            .fadeOut(500)
-            .belowTokens()
-            .delay(1200)
-
-        .effect()
-            .name(`${target.name} Sanctuary`)
-            .file(closest("jb2a.bless.200px.intro.yellow"))
-            .atLocation(target)
-            .scaleToObject(1.5 * target.document.texture.scaleX)
-            .fadeIn(2000)
-            .opacity(1)
-            .waitUntilFinished(-500)
-            .zIndex(0)
-
-        .effect()
-            .name(`${target.name} Sanctuary`)
-            .file(closest("jb2a.bless.200px.loop.blue"))
-            .scaleToObject(1.5 * target.document.texture.scaleX)
-            .opacity(0.75)
-            .fadeOut(500)
-            .persist()
-            .attachTo(target, {bindRotation: false})
-            .zIndex(0)
-            .waitUntilFinished();
-            
-    return seq;
+    // Persistent white glow outline behind the warded target (kept on copySprite for PIXI Glow filter)
+    sequence.effect()
+        .name(label)
+        .copySprite(target)
+        .spriteRotation(-targetRotation)
+        .attachTo(target, { bindAlpha: false, bindVisibility: false })
+        .belowTokens()
+        .scaleToObject(1, { considerTokenScale: true })
+        .filter('Glow', { color: glowColor, distance: 4, outerStrength: 4, innerStrength: 0, knockout: true })
+        .fadeIn(500)
+        .fadeOut(500)
+        .persist()
+        .zIndex(1);
 }
 
-async function play(token: Token, target: Token, config: any = {}) {
-    const seq = await create(token, target, config);
-    if (seq) { seq.play(); }
+async function create(token: Token, target: Token, config: SanctuaryConfig = {}): Promise<Sequence> {
+    config = settingsOverride(config);
+    const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
+    const { id, glowColor, sound } = mConfig;
+    const label = `${target.name} ${id}`;
+
+    const sequence = new Sequence();
+    applySound(sequence, sound);
+
+    // Divine white casting sigil on the caster
+    sequence.effect()
+        .file(closest('eskie.casting.divine.01.center.one_shot.white'))
+        .attachTo(token)
+        .scaleToObject(1.25, { considerTokenScale: true });
+
+    _addSanctuaryAura(sequence, target, label, glowColor);
+
+    return sequence;
 }
 
-function stop(token: Token, config: any = {}) {
+async function play(token: Token, target: Token, config: SanctuaryConfig = {}): Promise<any> {
+    const sequence = await create(token, target, config);
+    if (sequence) return sequence.play();
+}
+
+async function createEffect(target: Token, config: SanctuaryConfig = {}): Promise<Sequence> {
+    config = settingsOverride(config);
     const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const { id } = mConfig;
-    return Sequencer.EffectManager.endEffects({ name: `${token.name} ${id}`, object: token });
+    const { id, glowColor, sound } = mConfig;
+    const label = `${target.name} ${id}`;
+
+    const sequence = new Sequence();
+    applySound(sequence, sound);
+    _addSanctuaryAura(sequence, target, label, glowColor);
+
+    return sequence;
+}
+
+async function playEffect(target: Token, config: SanctuaryConfig = {}): Promise<any> {
+    const sequence = await createEffect(target, config);
+    if (sequence) return sequence.play();
+}
+
+async function stop(target: Token, config: SanctuaryConfig = {}): Promise<void> {
+    const { id } = adapter.mergeObject(DEFAULT_CONFIG, config);
+    await Sequencer.EffectManager.endEffects({ name: `${target.name} ${id}`, object: target });
 }
 
 export const sanctuary = {
     create,
     play,
     stop,
+    effect: {
+        create: createEffect,
+        play: playEffect,
+        stop,
+        default_config: DEFAULT_CONFIG,
+    },
     default_config: DEFAULT_CONFIG,
 };
+
+adapter.autorec.register('sanctuary', 'ranged-target', 'eskie.effect.sanctuary', DEFAULT_CONFIG, '0.0.1', 'Sanctuary');
+adapter.autorec.register('sanctuary', 'effect', 'eskie.effect.sanctuary.effect', DEFAULT_CONFIG, '0.0.1', 'Sanctuary');

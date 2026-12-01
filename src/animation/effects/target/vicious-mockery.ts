@@ -1,241 +1,150 @@
-/* **
-   Original Author: EskieMoh#2969
-   Update Author: bakanabaka
-** */
+// Original Author: .eskie (EskieMoh#2969)
+// Modular Conversion: bakanabaka
 
-import { closest } from "../../../lib/filemanager.js";
+import { closest } from '../../../lib/filemanager.js';
+import { settingsOverride } from '../../../lib/settings.js';
+import { adapter } from '../../../adapters/index.js';
+import { applySound, DEFAULT_SOUND_CONFIG } from '../../utils/sound.js';
 
-import { adapter } from "../../../adapters/index.js";
-import { applySound, DEFAULT_SOUND_CONFIG } from "../../utils/sound.js";
-const DEFAULT_CONFIG = {
+export interface ViciousMockeryConfig {
+    id?: string;
+    sound?: {
+        cast?: SoundConfig;
+        mock?: SoundConfig;
+    };
+    [key: string]: unknown;
+}
+
+const DEFAULT_CONFIG: ViciousMockeryConfig = {
     id: 'viciousMockery',
-    word: "Haha!", // Default word if no user input
     sound: {
         cast: { ...DEFAULT_SOUND_CONFIG },
-        mock: { ...DEFAULT_SOUND_CONFIG }
+        mock: { ...DEFAULT_SOUND_CONFIG },
     },
 };
 
-/**
- * Creates a Sequencer effect for the casting animation of Vicious Mockery.
- *
- * @param {Token} token The token casting the spell.
- * @param {object} config Configuration options for the animation.
- * @returns {Sequence} The created Sequence object for the casting.
- */
-async function createViciousMockeryCast(token: Token, config: any = {}) {
+function _addCastEffects(sequence: Sequence, token: Token): void {
+    // Purple-tinted shout emote rising from the caster
+    sequence.effect()
+        .file(closest('eskie.emote.shout.01'))
+        .atLocation(token)
+        .scaleToObject(1.25, { considerTokenScale: true })
+        .scaleIn(0, 500, { ease: 'easeOutCubic' })
+        .filter('ColorMatrix', { hue: 210 })
+        .spriteOffset({ x: 0.3, y: -0.3 }, { gridUnits: true })
+        .animateProperty('spriteContainer', 'position.y', { from: 0, to: -0.1, duration: 500, gridUnits: true, ease: 'easeOutCubic' })
+        .animateProperty('spriteContainer', 'position.x', { from: 0, to: 0.1, duration: 500, gridUnits: true, ease: 'easeOutCubic' })
+        .fadeOut(500)
+        .duration(500)
+        .waitUntilFinished(-250);
+
+    // Expanding purple soundwave beneath the caster
+    sequence.effect()
+        .file(closest('jb2a.soundwave.02.purple'))
+        .atLocation(token)
+        .scaleToObject(1.5, { considerTokenScale: true })
+        .startTime(2000)
+        .belowTokens();
+}
+
+function _addImpactEffects(sequence: Sequence, target: Token): void {
+    const targetRotation = adapter.getTokenRotation(target);
+
+    // Psychic damage burst attached to the target
+    sequence.effect()
+        .file(closest('eskie.damage.psychic.01.pink'))
+        .attachTo(target)
+        .scaleToObject(0.8, { considerTokenScale: true })
+        .zIndex(0);
+
+    // Translucent psychic-shock ghost vibration overlay
+    sequence.effect()
+        .copySprite(target)
+        .spriteRotation(-targetRotation)
+        .attachTo(target)
+        .scaleToObject(1, { considerTokenScale: true })
+        .loopProperty('sprite', 'position.x', { from: -0.05, to: 0.05, duration: 50, pingPong: true, gridUnits: true })
+        .opacity(0.5)
+        .duration(1000)
+        .fadeOut(250);
+
+    // Three staggered mocking evil-face glyphs around the target
+    const faces = [
+        { delay: 0, offset: { x: 0.3, y: 0.1 }, rotation: 15 },
+        { delay: 100, offset: { x: -0.35, y: -0.1 }, rotation: -25 },
+        { delay: 200, offset: { x: 0.15, y: -0.35 }, rotation: 15 },
+    ];
+
+    for (const face of faces) {
+        const eff = sequence.effect();
+        if (face.delay > 0) eff.delay(face.delay);
+        eff.file(closest('eskie.symbol.evil_face.01.purple'))
+            .attachTo(target, { offset: face.offset, gridUnits: true, bindRotation: false })
+            .scaleToObject(1, { considerTokenScale: true })
+            .spriteRotation(face.rotation)
+            .zIndex(1);
+    }
+}
+
+async function createCast(token: Token, config: ViciousMockeryConfig = {}): Promise<Sequence> {
+    config = settingsOverride(config);
     const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    // const { id } = mConfig; // Not directly used in this animation for naming persistent effects
 
     const sequence = new Sequence();
     applySound(sequence, mConfig.sound.cast);
-
-    sequence
-        .effect()
-        .name("Casting") // Note: Original script used this name, but it's not made persistent so no stop needed.
-        .atLocation(token)
-        .file(closest(`jb2a.magic_signs.circle.02.enchantment.loop.purple`))
-        .scaleToObject(1.25)
-        .rotateIn(180, 600, { ease: "easeOutCubic" })
-        .scaleIn(0, 600, { ease: "easeOutCubic" })
-        .loopProperty('sprite', "rotation", { from: 0, to: -360, duration: 10000 })
-        .belowTokens()
-        .fadeOut(2000)
-        .zIndex(0)
-
-        .effect()
-        .atLocation(token)
-        .file(closest(`jb2a.magic_signs.circle.02.enchantment.loop.purple`))
-        .scaleToObject(1.25)
-        .rotateIn(180, 600, { ease: "easeOutCubic" })
-        .scaleIn(0, 600, { ease: "easeOutCubic" })
-        .loopProperty('sprite', "rotation", { from: 0, to: -360, duration: 10000 })
-        .belowTokens(true)
-        .filter("ColorMatrix", { saturate: -1, brightness: 2 })
-        .filter("Blur", { blurX: 5, blurY: 10 })
-        .zIndex(1)
-        .duration(1200)
-        .fadeIn(200, { ease: "easeOutCirc", delay: 500 })
-        .fadeOut(300, { ease: "linear" })
-
-        .effect()
-        .file(closest("jb2a.music_notations.{{music}}.purple"))
-        .scaleIn(0, 500, { ease: "easeOutQuint" })
-        .delay(500)
-        .atLocation(token, { offset: { y: -0.2 }, gridUnits: true, randomOffset: 1.5 })
-        .scaleToObject(0.5)
-        .zIndex(1)
-        .playbackRate(1.5)
-        .setMustache({
-            "music": () => {
-                const musics = [`bass_clef`, `beamed_quavers`, `crotchet`, `flat`, `quaver`, `treble_clef`];
-                return musics[Math.floor(Math.random() * musics.length)];
-            }
-        })
-        .repeats(5, 200, 200)
-        .fadeOut(500)
-        ;
+    _addCastEffects(sequence, token);
 
     return sequence;
 }
 
-/**
- * Creates a Sequencer effect for the impact animation of Vicious Mockery.
- *
- * @param {Token} target The token being targeted.
- * @param {string} word The mockery word to display.
- * @param {object} config Configuration options for the animation.
- * @returns {Sequence} The created Sequence object for the impact.
- */
-async function createViciousMockeryImpact(target: Token, word: any, config: any = {}) {
+async function createImpact(target: Token, config: ViciousMockeryConfig = {}): Promise<Sequence> {
+    config = settingsOverride(config);
     const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    // const { id } = mConfig; // Not directly used in this animation for naming persistent effects
 
     const sequence = new Sequence();
     applySound(sequence, mConfig.sound.mock);
-
-    const style = {
-        "fill": "#ffffff",
-        "fontFamily": "Helvetica",
-        "fontSize": 48 * target.document.width,
-        "strokeThickness": 0,
-        fontWeight: "bold",
-    };
-
-    sequence
-        .effect()
-        .atLocation(target, { offset: { x: -0.25 * target.document.width, y: -0.3 * target.document.width }, randomOffset: 0.1, gridUnits: true })
-        .file(closest(`eskie.pulse.energy.02.fast.blue`))
-        .fadeOut(250)
-        .zIndex(1)
-        .scale(0.25 * target.document.width)
-        .scaleIn(0, 500, { ease: "easeOutBack" })
-        .zIndex(0)
-        .animateProperty('spriteContainer', 'position.x', { from: -0.6, to: 0, duration: 600, gridUnits: true, ease: "easeInExpo" })
-        .animateProperty('spriteContainer', 'position.y', { from: -0.6, to: 0, duration: 600, gridUnits: true, ease: "easeInExpo" })
-        .animateProperty('sprite', 'rotation', { from: 0, to: 45, duration: 10, ease: "easeOutElastic" })
-        .scaleIn(0, 500, { ease: "easeOutElastic" })
-        .filter("ColorMatrix", { hue: 50 })
-
-        .effect()
-        .file(closest("jb2a.particles.outward.orange.02.03"))
-        .atLocation(target, { offset: { x: -0.25 * target.document.width, y: -0.3 * target.document.width }, randomOffset: 0.1, gridUnits: true })
-        .scale(0.25 * target.document.width)
-        .duration(800)
-        .fadeOut(200)
-        .zIndex(1)
-        .animateProperty('spriteContainer', 'position.x', { from: -0.6, to: 0, duration: 600, gridUnits: true, ease: "easeInExpo" })
-        .animateProperty('spriteContainer', 'position.y', { from: -0.6, to: 0, duration: 600, gridUnits: true, ease: "easeInExpo" })
-        .animateProperty('sprite', 'rotation', { from: 0, to: 45, duration: 10, ease: "easeOutElastic" })
-        .scaleIn(0, 500, { ease: "easeOutElastic" })
-        .zIndex(2)
-
-        .effect()
-        .atLocation(target, { offset: { x: -0.25 * target.document.width, y: -0.3 * target.document.width }, randomOffset: 0.1, gridUnits: true })
-        .text(`${word}`, style)
-        .duration(2000)
-        .fadeOut(1000)
-        .animateProperty('spriteContainer', 'position.x', { from: -0.6, to: 0, duration: 600, gridUnits: true, ease: "easeInExpo" })
-        .animateProperty('spriteContainer', 'position.y', { from: -0.6, to: 0, duration: 600, gridUnits: true, ease: "easeInExpo" })
-        .animateProperty('sprite', 'rotation', { from: 0, to: 45, duration: 10, ease: "easeOutElastic" })
-        .animateProperty('sprite', 'rotation', { from: -2.5, to: 2.5, duration: 500, ease: "easeOutElastic", delay: 650 })
-        .scaleIn(0, 500, { ease: "easeOutElastic" })
-        .filter("Glow", { color: 0x6820ee })
-        .zIndex(2)
-        .shape("polygon", {
-            lineSize: 1,
-            lineColor: "#FF0000",
-            fillColor: "#FF0000",
-            points: [{ x: -2, y: -2 }, { x: 1.175, y: -1 }, { x: -1, y: 1.175 }],
-            fillAlpha: 1,
-            gridUnits: true,
-            isMask: true,
-            name: "test"
-        })
-
-        .effect()
-        .delay(600)
-        .file(closest("jb2a.impact.010.purple"))
-        .atLocation(target, { offset: { x: -0.25 * target.document.width, y: -0.3 * target.document.width }, gridUnits: true })
-        .scaleToObject(1.25)
-        .zIndex(1)
-
-        .effect()
-        .delay(600)
-        .copySprite(target)
-        .spriteRotation(-target.document.rotation)
-        .attachTo(target)
-        .scaleToObject(1, { considerTokenScale: true })
-        .fadeIn(200)
-        .fadeOut(500)
-        .loopProperty('spriteContainer', 'position.x', { from: -0.05, to: 0.05, duration: 50, pingPong: true, gridUnits: true })
-        .duration(1800)
-        .opacity(0.2)
-        .tint(0x6820ee)
-
-        .effect()
-        .delay(800)
-        .file(closest("eskie.emote.confused"))
-        .atLocation(target, { offset: { x: -0, y: -0.5 * target.document.width }, gridUnits: true })
-        .scaleToObject(0.75)
-        .playbackRate(1.5)
-        .rotate(-20)
-        .filter("ColorMatrix", { hue: -100 })
-
-        .effect()
-        .delay(1100)
-        .file(closest("eskie.emote.confused"))
-        .atLocation(target, { offset: { x: -0.5 * target.document.width, y: -0 }, gridUnits: true })
-        .scaleToObject(0.75)
-        .playbackRate(1.5)
-        .rotate(15)
-        .filter("ColorMatrix", { hue: -100 })
-        ;
+    _addImpactEffects(sequence, target);
 
     return sequence;
 }
 
-/**
- * Plays the Vicious Mockery effect, including user input for the word.
- *
- * @param {Token} token The token casting the spell.
- * @param {Token} target The token being targeted.
- * @param {object} config Configuration options for the animation.
- * @returns {Promise<void>} A promise that resolves when the effect sequences finish playing.
- */
-async function playViciousMockery(token: Token, target: Token, config: any = {}) {
+async function create(token: Token, target: Token, config: ViciousMockeryConfig = {}): Promise<Sequence> {
+    config = settingsOverride(config);
     const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const { word } = mConfig;
 
-    // Play casting animation
-    const castSequence = await createViciousMockeryCast(token, mConfig);
-    if (castSequence) { await castSequence.play(); }
+    const sequence = new Sequence();
+    applySound(sequence, mConfig.sound.cast);
+    _addCastEffects(sequence, token);
+    applySound(sequence, mConfig.sound.mock);
+    _addImpactEffects(sequence, target);
 
-    // Play impact animation
-    const impactSequence = await createViciousMockeryImpact(target, word, mConfig);
-    if (impactSequence) { await impactSequence.play(); }
+    return sequence;
 }
 
-/**
- * Placeholder for a stop function. Vicious Mockery is a transient effect.
- * @param {Token} token The token.
- * @param {object} options Options for stopping effects.
- */
-function stopViciousMockery(token: Token, { id = DEFAULT_CONFIG.id }: any = {}) {
-    // No persistent effects to stop for Vicious Mockery.
+async function play(token: Token, target: Token, config: ViciousMockeryConfig = {}): Promise<any> {
+    const sequence = await create(token, target, config);
+    if (sequence) return sequence.play();
+}
+
+async function stop(_target: Token, _config: ViciousMockeryConfig = {}): Promise<void> {
+    // Transient psychic attack — no persistent effects to end
 }
 
 export const viciousMockery = {
+    create,
+    play,
+    stop,
     cast: {
-        create: createViciousMockeryCast,
-        play: playViciousMockery, // The main play function for the spell
-        stop: stopViciousMockery,
+        create: createCast,
+        play,
+        stop,
         default_config: DEFAULT_CONFIG,
     },
     impact: {
-        create: createViciousMockeryImpact,
+        create: createImpact,
         default_config: DEFAULT_CONFIG,
-        // play is integrated into playViciousMockery
     },
     default_config: DEFAULT_CONFIG,
 };
+
+adapter.autorec.register('viciousMockery', 'ranged-target', 'eskie.effect.viciousMockery', DEFAULT_CONFIG, '0.0.1', 'Vicious Mockery');

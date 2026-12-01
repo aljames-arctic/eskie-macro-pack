@@ -232,7 +232,7 @@ export interface EffectTargetOptions {
 }
 
 export interface EffectSection {
-  file(file: string | Function): EffectSection;
+  file(file: string | Function | undefined): EffectSection;
   name(name: string): EffectSection;
   atLocation(location: any, options?: EffectLocationOptions): EffectSection;
   attachTo(target: any, options?: EffectAttachToOptions): EffectSection;

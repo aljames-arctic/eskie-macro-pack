@@ -1,171 +1,151 @@
-// Original Author: EskieMoh#2969
+// Original Author: .eskie (EskieMoh#2969)
 // Modular Conversion: bakanabaka
 
-import { closest } from "../../../lib/filemanager.js";
+import { closest } from '../../../lib/filemanager.js';
+import { settingsOverride } from '../../../lib/settings.js';
+import { adapter } from '../../../adapters/index.js';
+import { applySound, DEFAULT_SOUND_CONFIG } from '../../utils/sound.js';
 
-import { adapter } from "../../../adapters/index.js";
-import { applySound, DEFAULT_SOUND_CONFIG } from "../../utils/sound.js";
-const DEFAULT_CONFIG = {
+export interface BlessConfig {
+    id?: string;
+    color?: string;
+    darkMap?: boolean;
+    persist?: boolean;
+    sound?: {
+        cast?: SoundConfig;
+        target?: SoundConfig;
+    };
+    [key: string]: unknown;
+}
+
+const DEFAULT_CONFIG: BlessConfig = {
     id: 'bless',
     color: 'yellow',
+    darkMap: true,
+    persist: true,
     sound: {
         cast: { ...DEFAULT_SOUND_CONFIG },
-        target: { ...DEFAULT_SOUND_CONFIG }
+        target: { ...DEFAULT_SOUND_CONFIG },
     },
 };
 
-function createCaster(token: Token, config: any = {}) {
+function createCaster(token: Token, config: BlessConfig = {}): Sequence {
+    config = settingsOverride(config);
     const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const { color, sound } = mConfig;
-    const gridSize = adapter.getSceneDimensions().size;
-    let hue = -20;
+    const { color, darkMap, sound } = mConfig;
 
     const sequence = new Sequence();
     applySound(sequence, sound.cast);
-        // Effect on the caster
-        sequence.effect()
-            .file(closest(`jb2a.bless.200px.intro.${color}`))
-            .atLocation(token)
-            .filter("ColorMatrix", { hue: hue });
 
-        // Ground effects
+    // Darken the scene background while divine light descends on the caster
+    const bg = adapter.getSceneBackground(canvas.scene);
+    if (darkMap && bg?.src) {
+        const dims = adapter.getSceneDimensions(canvas.scene);
         sequence.effect()
-            .file(closest("jb2a.extras.tmfx.inflow.circle.03"))
-            .atLocation(token)
-            .size(12.65, { gridUnits: true })
-            .spriteScale({ x: 1, y: 1 })
-            .belowTokens()
-            .opacity(0.15)
-            .duration(1800)
-            .fadeIn(250)
-            .fadeOut(500)
-            .delay(1200)
-            .zIndex(1);
-
-        sequence.effect()
-            .file(closest("jb2a.particles.inward.blue.01.03"))
-            .atLocation(token)
-            .size(12.65, { gridUnits: true })
-            .spriteScale({ x: 1, y: 1 })
-            .belowTokens()
-            .filter("ColorMatrix", { brightness: 5, saturate: -1 })
-            .opacity(0.05)
-            .duration(1800)
-            .fadeIn(250)
-            .fadeOut(500)
-            .delay(1200)
-            .zIndex(1);
-
-        sequence.effect()
-            .file(closest(`jb2a.markers.light.complete.${color}`))
-            .atLocation(token)
-            .size(20, { gridUnits: true })
-            .spriteScale({ x: 0.5, y: 1.25 })
-            .belowTokens()
+            .file(closest(bg.src))
+            .atLocation(adapter.getSceneCenter(canvas.scene))
+            .size({ width: dims.width / dims.size, height: dims.height / dims.size }, { gridUnits: true })
+            .fadeIn(1000)
+            .fadeOut(2500)
+            .filter('ColorMatrix', { brightness: 0 })
+            .belowTiles()
             .opacity(0.5)
-            .duration(2800)
-            .randomRotation()
-            .fadeIn(500)
-            .fadeOut(500)
-            .shape("circle", {
-                lineSize: gridSize * 5.2,
-                lineColor: "#FF0000",
-                radius: 8.85,
-                gridUnits: true,
-                name: "test",
-                isMask: true
-            })
-            .zIndex(2)
-            .filter("ColorMatrix", { hue: hue })
-            .repeats(3, 150, 150);
+            .spriteOffset({ x: -bg.offsetX, y: -bg.offsetY });
+    }
 
-        sequence.effect()
-            .atLocation(token)
-            .size(18, { gridUnits: true })
-            .spriteScale({ x: 1, y: 1 })
-            .belowTokens()
-            .opacity(0.1)
-            .duration(1500)
-            .fadeIn(250)
-            .fadeOut(500)
-            .delay(1200)
-            .shape("circle", {
-                lineSize: gridSize * 0.24,
-                lineColor: "#FFFFFF",
-                radius: 6.175,
-                gridUnits: true,
-                name: "test",
-                isMask: false
-            })
-            .filter("Blur", { blurX: 10, blurY: 10 });
+    // Divine casting sigil centered on the caster
+    sequence.effect()
+        .file(closest(`eskie.casting.divine.01.center.one_shot.${color}`))
+        .attachTo(token)
+        .scaleToObject(1.25, { considerTokenScale: true });
+
+    // Overhead divine god ray column illuminating the caster
+    sequence.effect()
+        .file(closest(`eskie.environment.lighting.god_ray.02.${color}`))
+        .atLocation(token)
+        .size(18, { gridUnits: true })
+        .fadeIn(1000, { ease: 'easeInCubic' })
+        .fadeOut(1500, { ease: 'easeInSine' })
+        .opacity(0.8)
+        .spriteOffset({ y: -3 }, { gridUnits: true })
+        .aboveLighting()
+        .duration(2500);
+
     return sequence;
 }
 
-async function playCaster(token: Token, config: any = {}) {
+async function playCaster(token: Token, config: BlessConfig = {}): Promise<any> {
     const sequence = createCaster(token, config);
     if (sequence) return sequence.play();
 }
 
-function createTarget(target: Token, config: any = {}) {
+function createTarget(target: Token, config: BlessConfig = {}): Sequence {
+    config = settingsOverride(config);
     const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const { id, color, sound } = mConfig;
-    let hue = -20;
+    const { id, color, persist, sound } = mConfig;
+    const label = `${id} - ${target.name}`;
 
     const sequence = new Sequence();
     applySound(sequence, sound.target);
-            // Effects on the targets
-            sequence.effect()
-                .copySprite(target)
-                .spriteRotation(-target.document.rotation)
-                .atLocation(target)
-                .scaleToObject(1, { considerTokenScale: true })
-                .filter("ColorMatrix", { brightness: 5, saturate: -1 })
-                .filter("Blur", { blurX: 10, blurY: 10 })
-                .opacity(1)
-                .fadeIn(250)
-                .fadeOut(500)
-                .duration(1000)
-                .delay(1150);
 
-            sequence.effect()
-                .file(closest(`jb2a.bless.200px.loop.${color}`))
-                .name(`${id} - ${target.name}`)
-                .attachTo(target)
-                .fadeIn(500, { delay: 250 })
-                .fadeOut(500)
-                .delay(900)
-                .filter("ColorMatrix", { hue: hue })
-                .zIndex(1)
-                .persist();
+    // Radiant bless ring intro underneath each blessed target
+    const intro = sequence.effect()
+        .file(closest(`jb2a.bless.200px.intro.${color}`))
+        .attachTo(target)
+        .scaleToObject(1.65, { considerTokenScale: true })
+        .startTime(500)
+        .belowTokens();
+
+    // Persistent active-effect aura loop when enabled
+    if (persist) {
+        intro.waitUntilFinished(-500);
+        sequence.effect()
+            .name(label)
+            .file(closest(`jb2a.bless.200px.loop.${color}`))
+            .attachTo(target)
+            .scaleToObject(1.65, { considerTokenScale: true })
+            .belowTokens()
+            .fadeIn(500)
+            .fadeOut(500)
+            .persist();
+    }
+
     return sequence;
 }
 
-async function playTarget(target: Token, config: any = {}) {
+async function playTarget(target: Token, config: BlessConfig = {}): Promise<any> {
     const sequence = createTarget(target, config);
     if (sequence) return sequence.play();
 }
-async function stopTarget(target: Token, config: any = {}) {
-    const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const { id } = mConfig;
-    return Sequencer.EffectManager.endEffects({ name: `${id} - ${target.name}`, object: target });
+
+async function stopTarget(target: Token, config: BlessConfig = {}): Promise<void> {
+    const { id } = adapter.mergeObject(DEFAULT_CONFIG, config);
+    await Sequencer.EffectManager.endEffects({ name: `${id} - ${target.name}`, object: target });
 }
 
-function create(token: Token, targets: Token[], config: any = {}) {
+function create(token: Token, targets: Token[], config: BlessConfig = {}): Sequence {
     const sequence = createCaster(token, config);
-    targets.forEach(target => {
+    for (const target of targets) {
         sequence.addSequence(createTarget(target, config));
-    });
+    }
     return sequence;
 }
 
-async function play(token: Token, targets: Token[], config: any = {}) {
+async function play(token: Token, targets: Token[], config: BlessConfig = {}): Promise<any> {
     const sequence = create(token, targets, config);
-    if (sequence) { return sequence.play(); }
+    if (sequence) return sequence.play();
+}
+
+async function stop(targets: Token[], config: BlessConfig = {}): Promise<void> {
+    for (const target of targets) {
+        await stopTarget(target, config);
+    }
 }
 
 export const bless = {
     create,
     play,
+    stop,
     cast: {
         create: createCaster,
         play: playCaster,
@@ -180,5 +160,5 @@ export const bless = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("bless", "token", "eskie.effect.bless.cast", DEFAULT_CONFIG, "0.0.1", "Bless");
-adapter.autorec.register("bless", "effect", "eskie.effect.bless.effect", DEFAULT_CONFIG, "0.0.1", "Bless");
+adapter.autorec.register('bless', 'token', 'eskie.effect.bless.cast', DEFAULT_CONFIG, '0.0.2', 'Bless');
+adapter.autorec.register('bless', 'effect', 'eskie.effect.bless.effect', DEFAULT_CONFIG, '0.0.2', 'Bless');

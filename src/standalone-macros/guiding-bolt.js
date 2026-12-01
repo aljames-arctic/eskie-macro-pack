@@ -1,162 +1,95 @@
 // Standalone Macro: Guiding Bolt
-// Original Author: EskieMoh#2969
+// Original Author: .eskie (EskieMoh#2969)
 // Modular Conversion: bakanabaka
 
-if (!game.modules.get("sequencer")?.active) {
-    return ui.notifications.error("The 'Guiding Bolt' macro requires the 'Sequencer' module to be installed and active!");
-}
+if (!game.modules.get('sequencer')?.active) return ui.notifications.error("The 'Guiding Bolt' macro requires the 'Sequencer' module to be installed and active!");
 
-// 1. Casting Token Validation
 const token = canvas.tokens.controlled[0];
-if (!token) return ui.notifications.warn("Please select a token!");
+if (!token) return ui.notifications.warn('Please select a token!');
 
-// 2. Target Token Validation
 const targets = Array.from(game.user.targets);
-if (targets.length === 0) {
-    return ui.notifications.warn("Please select at least one target!");
-}
+if (targets.length === 0) return ui.notifications.warn('Please select at least one target!');
 
-const DEFAULT_CONFIG = {
-    id: "GuidingBolt",
-};
-
-const id = DEFAULT_CONFIG.id ?? "GuidingBolt";
-
-/**
- * Safely resolves Free vs Patreon asset paths if the eskie module is active.
- * Falls back to direct database key if running as a standalone copy-paste macro.
- */
 const closest = (path) => game.modules.get('eskie-macros')?.api?.util?.closest?.(path) ?? path;
 
-// 3. Toggle / Re-entrant Persistent Effect Handling
-let isPlaying = false;
-for (const target of targets) {
-    const activeFx = Sequencer.EffectManager.getEffects({ name: id, object: target });
-    if (activeFx.length > 0) {
-        isPlaying = true;
-        break;
-    }
-}
-if (!isPlaying && Sequencer.EffectManager.getEffects({ name: id }).length > 0) {
-    isPlaying = true;
-}
+const id = 'Guiding Bolt';
+const color = 'yellow';
+const glowColor = '#ffe14d';
 
-if (isPlaying) {
-    for (const target of targets) {
-        Sequencer.EffectManager.endEffects({ name: id, object: target });
+// Toggle off active persistent Guiding Bolt marks on targeted tokens
+const activeTargets = targets.filter((target) => {
+    const label = `${target.name} ${id}`;
+    return Sequencer.EffectManager.getEffects({ name: label, object: target }).length > 0;
+});
+
+if (activeTargets.length > 0) {
+    for (const target of activeTargets) {
+        const label = `${target.name} ${id}`;
+        await Sequencer.EffectManager.endEffects({ name: label, object: target });
     }
-    Sequencer.EffectManager.endEffects({ name: id });
-    return;
+    return ui.notifications.info('Ended Guiding Bolt.');
 }
 
 const sequence = new Sequence();
 
 for (const target of targets) {
-    const scaleX = target.document?.texture?.scaleX ?? 1;
-    const rotation = target.document?.rotation ?? 0;
+    const label = `${target.name} ${id}`;
+    const targetRotation = target.document.rotation ?? 0;
+    const targetSeq = new Sequence();
 
-    // Caster charging spell circle
-    sequence.effect()
-        .atLocation(token)
-        .file(closest("jb2a.markers.light.complete.yellow"))
-        .scaleToObject(2)
-        .scaleIn(0, 600, { ease: "easeOutCubic" })
-        .belowTokens()
-        .fadeOut(2000)
-        .duration(5000)
-        .zIndex(0);
-
-    sequence.wait(250);
-
-    sequence.effect()
-        .atLocation(token)
-        .file(closest("jb2a.magic_signs.circle.02.evocation.loop.yellow"))
-        .scaleToObject(1.25)
-        .rotateIn(180, 600, { ease: "easeOutCubic" })
-        .scaleIn(0, 600, { ease: "easeOutCubic" })
-        .loopProperty('sprite', "rotation", { from: 0, to: -360, duration: 10000 })
-        .belowTokens()
-        .fadeOut(2000)
-        .filter("ColorMatrix", { hue: 5, saturate: 0, brightness: 1.2 })
-        .zIndex(0);
-
-    sequence.effect()
-        .atLocation(token)
-        .file(closest("jb2a.magic_signs.circle.02.evocation.loop.yellow"))
-        .scaleToObject(1.25)
-        .rotateIn(180, 600, { ease: "easeOutCubic" })
-        .scaleIn(0, 600, { ease: "easeOutCubic" })
-        .loopProperty('sprite', "rotation", { from: 0, to: -360, duration: 10000 })
-        .belowTokens(true)
-        .filter("ColorMatrix", { saturate: -1, brightness: 2 })
-        .filter("Blur", { blurX: 5, blurY: 10 })
-        .zIndex(0.1)
-        .duration(1200)
-        .fadeIn(200, { ease: "easeOutCirc", delay: 500 })
-        .fadeOut(300, { ease: "linear" });
-
-    sequence.wait(250);
-
-    // Radiant golden beam projectile
-    sequence.effect()
-        .file(closest("jb2a.guiding_bolt.01.yellow"))
-        .attachTo(token)
-        .stretchTo(target, { attachTo: true })
-        .scaleIn(0, 500, { ease: "easeOutCubic" })
-        .zIndex(2)
+    // Radiant projectile bolt streaking from caster to target
+    targetSeq.effect()
+        .file(closest(`jb2a.guiding_bolt.02.${color}`))
+        .atLocation(token, { offset: { x: 0, y: 0 }, gridUnits: true })
+        .stretchTo(target)
+        .scale(0.75)
+        .playbackRate(1)
         .waitUntilFinished(-2000);
 
-    // Target impact flash & shake
-    sequence.effect()
-        .copySprite(target)
-        .spriteRotation(-rotation)
+    // Radiant impact explosion on the target
+    targetSeq.effect()
+        .file(closest(`eskie.damage.radiant.01.${color}`))
         .atLocation(target)
+        .scaleToObject(1.75, { considerTokenScale: true })
+        .zIndex(2)
+        .randomRotation();
+
+    // Translucent impact hit-vibration ghost overlay on target
+    targetSeq.effect()
+        .copySprite(target)
+        .spriteRotation(-targetRotation)
+        .attachTo(target)
         .scaleToObject(1, { considerTokenScale: true })
-        .loopProperty('spriteContainer', 'position.x', { from: -0.025, to: 0.025, duration: 75, pingPong: true, gridUnits: true })
-        .fadeIn(100)
-        .fadeOut(400)
-        .duration(500)
-        .opacity(0.5);
+        .loopProperty('sprite', 'position.x', { from: -0.05, to: 0.05, duration: 50, pingPong: true, gridUnits: true })
+        .opacity(0.5)
+        .duration(1000)
+        .fadeOut(250);
 
-    // Persistent luminous mark outline on target (Outpulse border background)
-    sequence.effect()
-        .file(closest("jb2a.extras.tmfx.border.circle.outpulse.02.normal"))
+    // Persistent golden radiant shine on the marked target
+    targetSeq.effect()
+        .name(label)
+        .file(closest('eskie.environment.lighting.shine.01.gold'))
         .attachTo(target)
-        .fadeIn(250)
+        .scaleToObject(1.8, { considerTokenScale: true })
+        .fadeIn(500)
         .fadeOut(500)
-        .scaleToObject(1.075 * scaleX)
-        .tint(0xfbd328)
+        .persist();
+
+    // Persistent golden glow silhouette behind the marked target
+    targetSeq.effect()
+        .name(label)
+        .copySprite(target)
+        .spriteRotation(-targetRotation)
+        .attachTo(target, { bindAlpha: false, bindVisibility: false })
         .belowTokens()
-        .zIndex(1)
-        .persist()
-        .name(id);
-
-    // Persistent luminous mark outline mask border
-    sequence.effect()
-        .file(closest("jb2a.extras.tmfx.border.circle.outpulse.02.normal"))
-        .attachTo(target)
-        .fadeIn(250)
+        .scaleToObject(1, { considerTokenScale: true })
+        .filter('Glow', { color: glowColor, distance: 4, outerStrength: 4, innerStrength: 0, knockout: true })
+        .fadeIn(500)
         .fadeOut(500)
-        .scaleToObject(scaleX)
-        .tint(0xfbd328)
-        .zIndex(1)
         .persist()
-        .name(id)
-        .mask();
+        .zIndex(1);
 
-    // Persistent golden radiant particle aura inside mark
-    sequence.effect()
-        .file(closest("jb2a.particles.outward.orange.02.03"))
-        .attachTo(target)
-        .fadeIn(1000)
-        .scaleToObject(scaleX * 1.5)
-        .scaleIn(0, 500, { ease: "easeOutCirc" })
-        .zIndex(1)
-        .filter("ColorMatrix", { hue: -5, saturate: -0.2, brightness: 1.2 })
-        .persist()
-        .randomRotation()
-        .name(id)
-        .mask(target);
+    sequence.addSequence(targetSeq);
 }
 
 await sequence.play();

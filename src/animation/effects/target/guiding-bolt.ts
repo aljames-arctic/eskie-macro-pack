@@ -1,135 +1,137 @@
-// Original Author: EskieMoh#2969
+// Original Author: .eskie (EskieMoh#2969)
 // Modular Conversion: bakanabaka
 
-import { closest } from "../../../lib/filemanager.js";
+import { closest } from '../../../lib/filemanager.js';
+import { settingsOverride } from '../../../lib/settings.js';
+import { adapter } from '../../../adapters/index.js';
+import { applySound, DEFAULT_SOUND_CONFIG } from '../../utils/sound.js';
 
-import { adapter } from "../../../adapters/index.js";
-import { applySound, DEFAULT_SOUND_CONFIG } from "../../utils/sound.js";
-const DEFAULT_CONFIG = {
-    id: 'GuidingBolt',
+export interface GuidingBoltConfig {
+    id?: string;
+    color?: string;
+    glowColor?: string;
+    sound?: SoundConfig;
+    [key: string]: unknown;
+}
+
+const DEFAULT_CONFIG: GuidingBoltConfig = {
+    id: 'Guiding Bolt',
+    color: 'yellow',
+    glowColor: '#ffe14d',
     sound: { ...DEFAULT_SOUND_CONFIG },
 };
 
-async function create(token: Token, target: Token, config: any = {}) {
+function _addPersistentMark(sequence: Sequence, target: Token, label: string, glowColor: string): void {
+    const targetRotation = adapter.getTokenRotation(target);
+
+    // Persistent golden radiant shine on the marked target
+    sequence.effect()
+        .name(label)
+        .file(closest('eskie.environment.lighting.shine.01.gold'))
+        .attachTo(target)
+        .scaleToObject(1.8, { considerTokenScale: true })
+        .fadeIn(500)
+        .fadeOut(500)
+        .persist();
+
+    // Persistent golden glow silhouette behind the marked target (kept on copySprite for PIXI Glow filter)
+    sequence.effect()
+        .name(label)
+        .copySprite(target)
+        .spriteRotation(-targetRotation)
+        .attachTo(target, { bindAlpha: false, bindVisibility: false })
+        .belowTokens()
+        .scaleToObject(1, { considerTokenScale: true })
+        .filter('Glow', { color: glowColor, distance: 4, outerStrength: 4, innerStrength: 0, knockout: true })
+        .fadeIn(500)
+        .fadeOut(500)
+        .persist()
+        .zIndex(1);
+}
+
+async function create(token: Token, target: Token, config: GuidingBoltConfig = {}): Promise<Sequence> {
+    config = settingsOverride(config);
     const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const { id, sound } = mConfig;
+    const { id, color, glowColor, sound } = mConfig;
+    const label = `${target.name} ${id}`;
+    const targetRotation = adapter.getTokenRotation(target);
+
     const sequence = new Sequence();
     applySound(sequence, sound);
 
+    // Radiant projectile bolt streaking from caster to target
     sequence.effect()
-        .atLocation(token)
-        .file(closest(`jb2a.markers.light.complete.yellow`))
-        .scaleToObject(2)
-        .scaleIn(0, 600, { ease: "easeOutCubic" })
-        .belowTokens()
-        .fadeOut(2000)
-        .duration(5000)
-        .zIndex(0);
-
-    sequence.wait(250);
-
-    sequence.effect()
-        .atLocation(token)
-        .file(closest(`jb2a.magic_signs.circle.02.evocation.loop.yellow`))
-        .scaleToObject(1.25)
-        .rotateIn(180, 600, { ease: "easeOutCubic" })
-        .scaleIn(0, 600, { ease: "easeOutCubic" })
-        .loopProperty('sprite', "rotation", { from: 0, to: -360, duration: 10000 })
-        .belowTokens()
-        .fadeOut(2000)
-        .filter("ColorMatrix", { hue: 5, saturate: 0, brightness: 1.2 })
-        .zIndex(0);
-
-    sequence.effect()
-        .atLocation(token)
-        .file(closest(`jb2a.magic_signs.circle.02.evocation.loop.yellow`))
-        .scaleToObject(1.25)
-        .rotateIn(180, 600, { ease: "easeOutCubic" })
-        .scaleIn(0, 600, { ease: "easeOutCubic" })
-        .loopProperty('sprite', "rotation", { from: 0, to: -360, duration: 10000 })
-        .belowTokens(true)
-        .filter("ColorMatrix", { saturate: -1, brightness: 2 })
-        .filter("Blur", { blurX: 5, blurY: 10 })
-        .zIndex(0.1)
-        .duration(1200)
-        .fadeIn(200, { ease: "easeOutCirc", delay: 500 })
-        .fadeOut(300, { ease: "linear" });
-
-    sequence.wait(250);
-
-    sequence.effect()
-        .file(closest("jb2a.guiding_bolt.01.yellow"))
-        .attachTo(token)
-        .stretchTo(target, { attachTo: true })
-        .scaleIn(0, 500, { ease: "easeOutCubic" })
-        .zIndex(2)
+        .file(closest(`jb2a.guiding_bolt.02.${color}`))
+        .atLocation(token, { offset: { x: 0, y: 0 }, gridUnits: true })
+        .stretchTo(target)
+        .scale(0.75)
+        .playbackRate(1)
         .waitUntilFinished(-2000);
 
+    // Radiant impact explosion on the target
     sequence.effect()
-        .file(closest("jb2a.extras.tmfx.border.circle.outpulse.02.normal"))
-        .attachTo(target)
-        .fadeIn(250)
-        .fadeOut(500)
-        .scaleToObject(1.075 * target.document.texture.scaleX)
-        .tint(0xfbd328)
-        .belowTokens()
-        .zIndex(1)
-        .persist()
-        .name(id);
+        .file(closest(`eskie.damage.radiant.01.${color}`))
+        .atLocation(target)
+        .scaleToObject(1.75, { considerTokenScale: true })
+        .zIndex(2)
+        .randomRotation();
 
+    // Translucent impact hit-vibration ghost overlay on target
     sequence.effect()
         .copySprite(target)
-        .spriteRotation(-target.document.rotation)
-        .atLocation(target)
+        .spriteRotation(-targetRotation)
+        .attachTo(target)
         .scaleToObject(1, { considerTokenScale: true })
-        .loopProperty('spriteContainer', 'position.x', { from: -0.025, to: 0.025, duration: 75, pingPong: true, gridUnits: true })
-        .fadeIn(100)
-        .fadeOut(400)
-        .duration(500)
-        .opacity(0.5);
+        .loopProperty('sprite', 'position.x', { from: -0.05, to: 0.05, duration: 50, pingPong: true, gridUnits: true })
+        .opacity(0.5)
+        .duration(1000)
+        .fadeOut(250);
 
-    sequence.effect()
-        .file(closest("jb2a.extras.tmfx.border.circle.outpulse.02.normal"))
-        .attachTo(target)
-        .fadeIn(250)
-        .fadeOut(500)
-        .scaleToObject(target.document.texture.scaleX)
-        .tint(0xfbd328)
-        .zIndex(1)
-        .persist()
-        .name(id)
-        .mask();
-
-    sequence.effect()
-        .file(closest("jb2a.particles.outward.orange.02.03"))
-        .attachTo(target)
-        .fadeIn(1000)
-        .scaleToObject(target.document.texture.scaleX * 1.5)
-        .scaleIn(0, 500, { ease: "easeOutCirc" })
-        .zIndex(1)
-        .filter("ColorMatrix", { hue: -5, saturate: -0.2, brightness: 1.2 })
-        .persist()
-        .randomRotation()
-        .name(id)
-        .mask(target);
+    _addPersistentMark(sequence, target, label, glowColor);
 
     return sequence;
 }
 
-async function play(token: Token, target: Token, config: any = {}) {
+async function play(token: Token, target: Token, config: GuidingBoltConfig = {}): Promise<any> {
     const sequence = await create(token, target, config);
-    if (sequence) { return sequence.play(); }
+    if (sequence) return sequence.play();
 }
 
-function stop(target: Token, config: any = {}) {
+async function createEffect(target: Token, config: GuidingBoltConfig = {}): Promise<Sequence> {
+    config = settingsOverride(config);
     const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const { id, sound } = mConfig;
-    Sequencer.EffectManager.endEffects({ name: id, object: target });
+    const { id, glowColor, sound } = mConfig;
+    const label = `${target.name} ${id}`;
+
+    const sequence = new Sequence();
+    applySound(sequence, sound);
+    _addPersistentMark(sequence, target, label, glowColor);
+
+    return sequence;
+}
+
+async function playEffect(target: Token, config: GuidingBoltConfig = {}): Promise<any> {
+    const sequence = await createEffect(target, config);
+    if (sequence) return sequence.play();
+}
+
+async function stop(target: Token, config: GuidingBoltConfig = {}): Promise<void> {
+    const { id } = adapter.mergeObject(DEFAULT_CONFIG, config);
+    await Sequencer.EffectManager.endEffects({ name: `${target.name} ${id}`, object: target });
 }
 
 export const guidingBolt = {
     create,
     play,
     stop,
+    effect: {
+        create: createEffect,
+        play: playEffect,
+        stop,
+        default_config: DEFAULT_CONFIG,
+    },
     default_config: DEFAULT_CONFIG,
 };
+
+adapter.autorec.register('guidingBolt', 'ranged-target', 'eskie.effect.guidingBolt', DEFAULT_CONFIG, '0.0.1', 'Guiding Bolt');
+adapter.autorec.register('guidingBolt', 'effect', 'eskie.effect.guidingBolt.effect', DEFAULT_CONFIG, '0.0.1', 'Guiding Bolt');

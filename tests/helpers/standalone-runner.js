@@ -77,6 +77,10 @@ export async function runStandaloneMacro(filename, options = {}) {
                 }
                 return crosshairResult;
             },
+            collect: (pos) => {
+                if (typeof options.crosshairCollect === 'function') return options.crosshairCollect(pos);
+                return options.crosshairCollect ?? [];
+            },
         },
         Preloader: {
             preloadForClients: async () => true,
@@ -88,6 +92,11 @@ export async function runStandaloneMacro(filename, options = {}) {
     };
 
     const gridSize = options.gridSize ?? 100;
+    const tiles = options.tiles ?? [];
+    const sceneLights = [...(options.sceneLights ?? [])];
+    const createdLights = [];
+    const deletedLightIds = [];
+
     globalThis.canvas = {
         grid: {
             size: gridSize,
@@ -116,12 +125,35 @@ export async function runStandaloneMacro(filename, options = {}) {
         scene: {
             width: 2000,
             height: 2000,
-            background: { src: '', offsetX: 0, offsetY: 0 },
+            background: options.sceneBackground ?? { src: '', offsetX: 0, offsetY: 0 },
             grid: { size: gridSize, distance: 5 },
+            lights: { contents: sceneLights },
+            createEmbeddedDocuments: async (type, docs) => {
+                if (type === 'AmbientLight') {
+                    const created = docs.map((d, idx) => ({ id: `light-${createdLights.length + idx + 1}`, ...d }));
+                    createdLights.push(...created);
+                    sceneLights.push(...created);
+                    return created;
+                }
+                return [];
+            },
+            deleteEmbeddedDocuments: async (type, ids) => {
+                if (type === 'AmbientLight') {
+                    deletedLightIds.push(...ids);
+                    for (const id of ids) {
+                        const idx = sceneLights.findIndex((l) => l.id === id);
+                        if (idx >= 0) sceneLights.splice(idx, 1);
+                    }
+                }
+                return ids;
+            },
         },
         tokens: {
             controlled,
             placeables: [...controlled, ...targets],
+        },
+        tiles: {
+            placeables: tiles,
         },
         animatePan: async () => {},
     };
@@ -133,6 +165,11 @@ export async function runStandaloneMacro(filename, options = {}) {
         ['psfx', { id: 'psfx', active: true }],
         ['tagger', { id: 'tagger', active: true }],
     ]);
+    if (options.modules) {
+        for (const [id, active] of Object.entries(options.modules)) {
+            modulesMap.set(id, { id, active });
+        }
+    }
     globalThis.game = {
         ...origGame,
         modules: modulesMap,
@@ -151,6 +188,22 @@ export async function runStandaloneMacro(filename, options = {}) {
             error: (m) => notifications.push({ level: 'error', m }),
         },
     };
+
+    const origFoundry = globalThis.foundry;
+    if (options.dialogPromptResult !== undefined) {
+        globalThis.foundry = {
+            ...(origFoundry ?? {}),
+            applications: {
+                ...(origFoundry?.applications ?? {}),
+                api: {
+                    ...(origFoundry?.applications?.api ?? {}),
+                    DialogV2: {
+                        prompt: async () => options.dialogPromptResult,
+                    },
+                },
+            },
+        };
+    }
 
     globalThis.Dialog = {
         wait: async () => dialogResult,
@@ -199,6 +252,9 @@ export async function runStandaloneMacro(filename, options = {}) {
             notifications,
             controlled,
             targets,
+            createdLights,
+            deletedLightIds,
+            sceneLights,
         };
     } finally {
         rec.restore();
@@ -209,5 +265,6 @@ export async function runStandaloneMacro(filename, options = {}) {
         globalThis.Dialog = origDialog;
         globalThis.Tagger = origTagger;
         globalThis.CONST = origConst;
+        globalThis.foundry = origFoundry;
     }
 }

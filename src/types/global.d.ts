@@ -10,6 +10,7 @@ declare global {
     MotionManager: import('./sequencer.js').SequencerMotionManager;
     Crosshair: {
       show(config?: any, callbacks?: any): Promise<any>;
+      collect?(position: any): any[];
     };
     [key: string]: any;
   };

@@ -43,6 +43,7 @@ import { dreadLord } from './token/dreadLord.js';
 import { dreadLordAttack } from './target/dreadLordAttack.js';
 import { dreadLordFear } from './target/dreadLordFear.js';
 import { drunk } from './active-effect/drunk.js';
+import { elegantManeuver } from './token/elegant-maneuvers.js';
 import { emote } from './emote/index.js';
 import { enlargeReduce } from './active-effect/enlarge-reduce.js';
 import { entangle } from './template/entangle.js';
@@ -64,6 +65,7 @@ import { ghostWalk } from './token/ghost-walk.js';
 import { goodberry } from './token/goodberry.js';
 import { grapple } from './on-target/grapple.js';
 import { grease } from './template/grease.js';
+import { guidance } from './target/guidance.js';
 import { guidingBolt } from './target/guiding-bolt.js';
 import { hacking } from './token/hacking.js';
 import { haloOfSpores } from './aura/halo-of-spores.js';
@@ -78,12 +80,14 @@ import { incorporeal } from './token/incorporeal/incorporeal.js';
 import { keeperOfSouls } from './on-target/keeper-of-souls.js';
 import { leap } from './token/leap.js';
 import { levitation } from './active-effect/levitation.js';
+import { light } from './token/light.js';
 import { lightningBolt } from './template/lightning-bolt.js';
 import { magicMissile } from './on-target/magic-missile.js';
 import { maxtacTraumaTeamAV } from './tile/maxtac-trauma-team-av.js';
 import { meteorStrike } from './template/meteor-strike.js';
 import { mirrorImage } from './active-effect/mirror-image.js';
 import { mistyStep } from './token/misty-step.js';
+import { panache } from './target/panache.js';
 import { pathOfTheGrave } from './target/path-of-the-grave.js';
 import { petrified } from './active-effect/petrified.js';
 import { petrifyingGaze } from './multi-token/petrifying-gaze.js';
@@ -94,6 +98,7 @@ import { rapidStrike } from './on-target/rapid-strike.js';
 import { revivify } from './target/revivify.js';
 import { ricochetShot } from './target/ricochet-shot.js';
 import { romanCandle } from './target/roman-candle.js';
+import { sacredFlame } from './target/sacred-flame.js';
 import { sandevistan } from './active-effect/sandevistan.js';
 import { sanctuary } from './target/sanctuary.js';
 import { shapechange } from './active-effect/shapechange.js';
@@ -102,6 +107,7 @@ import { shatteringShot } from './template/shattering-shot.js';
 import { shockingGrasp } from './target/shocking-grasp.js';
 import { shuffle } from './multi-token/shuffle.js';
 import { silence } from './template/silence.js';
+import { silveryBarbs } from './multi-token/silvery-barbs.js';
 import { skyRocket } from './target/sky-rocket.js';
 import { sleep } from './target/sleep.js';
 import { smokeMask } from '../mask/smoke-mask.js';
@@ -118,10 +124,12 @@ import { stormingDashStrikes } from './token/storming-dash-strikes.js';
 import { suggestion } from './target/suggestion.js';
 import { surprised } from './token/surprised.js';
 import { tashasCausticBrew } from './template/tashas-caustic-brew.js';
+import { tashasHideousLaughter } from './target/tashas-hideous-laughter.js';
 import { tearMask } from '../mask/tear-mask.js';
 import { teleport } from './template/teleport.js';
 import { thornWhip } from './target/thorn-whip.js';
 import { tokensOfTheDeparted } from './target/tokens-of-the-departed.js';
+import { tollTheDead } from './target/toll-the-dead.js';
 import { totemicAttunement } from './active-effect/rage/totemic-attunement/index.js';
 import { trueStrike } from './target/true-strike.js';
 import { twilightSanctuary } from './aura/twilight-sanctuary.js';
@@ -172,6 +180,8 @@ export const effect = {
     dreadLordAttack,
     dreadLordFear,
     drunk,
+    elegantManeuver,
+    elegantManeuvers: elegantManeuver,
     emote,
     enlargeReduce,
     entangle,
@@ -195,6 +205,7 @@ export const effect = {
     goodberry,
     grapple,
     grease,
+    guidance,
     guidingBolt,
     hacking,
     haloOfSpores,
@@ -208,12 +219,14 @@ export const effect = {
     keeperOfSouls,
     leap,
     levitation,
+    light,
     lightningBolt,
     magicMissile,
     maxtacTraumaTeamAV,
     meteorStrike,
     mirrorImage,
     mistyStep,
+    panache,
     pathOfTheGrave,
     petrified,
     petrifyingGaze,
@@ -225,6 +238,7 @@ export const effect = {
     revivify,
     ricochetShot,
     romanCandle,
+    sacredFlame,
     sandevistan,
     sanctuary,
     scorchingRay,
@@ -233,6 +247,7 @@ export const effect = {
     shockingGrasp,
     shuffle,
     silence,
+    silveryBarbs,
     skyRocket,
     sleep,
     sneakAttack,
@@ -250,9 +265,11 @@ export const effect = {
     suggestion,
     surprised,
     tashasCausticBrew,
+    tashasHideousLaughter,
     teleport,
     thornWhip,
     tokensOfTheDeparted,
+    tollTheDead,
     totemicAttunement,
     tokenMask: {
         burn: warn.deprecation(burnMask, 'eskie.effect.tokenMask.burn', 'eskie.mask.burn', 'January 1, 2028'),

@@ -106,4 +106,16 @@ export class Pf2eSystemAdapter extends BaseSystemAdapter {
         const rawType = act.system?.details?.creatureType ?? act.system?.traits?.value?.[0] ?? null;
         return typeof rawType === 'string' ? rawType.toLowerCase() : null;
     }
+
+    /**
+     * Extracts the configured area radius from a PF2e item passed through AA or BLFX.
+     *
+     * @param {Object} [config={}] Effect configuration
+     * @returns {number|null}
+     */
+    override getItemTemplateRadius(config: any = {}): number | null {
+        const item = config.item ?? config.info?.item ?? config.workflow?.item ?? null;
+        const val = Number(item?.system?.area?.value);
+        return Number.isFinite(val) && val > 0 ? val : null;
+    }
 }

@@ -629,6 +629,17 @@ export class BaseFoundryAdapter {
     }
 
     /**
+     * Extracts the effective radius (in scene grid distance units) from a template or region.
+     * Implemented by version-specific Foundry adapter subclasses.
+     *
+     * @param {MeasuredTemplate|MeasuredTemplateDocument|Region|RegionDocument|null} _template Target template or region
+     * @returns {number|null} Effective radius in scene distance units, or null if unavailable
+     */
+    getTemplateRadius(_template: any): number | null {
+        return null;
+    }
+
+    /**
      * Resolves position coordinates from an interactive crosshair placement result.
      * @param {object} position The raw coordinates returned by Sequencer.Crosshair.show
      * @param {object} [config={}] Configuration options

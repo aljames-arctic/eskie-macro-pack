@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 
 import { effect } from '../../src/animation/effects/index.js';
 import { adapter } from '../../src/adapters/index.js';
+import { FoundryV13Adapter } from '../../src/adapters/foundry/foundry-v13-adapter.js';
+import { FoundryV14Adapter } from '../../src/adapters/foundry/foundry-v14-adapter.js';
+import { EMP_BLFX_Registry } from '../../src/adapters/modules/blfx/blfx-module-adapter.js';
 import { KNOWN_STANDALONE_MACROS } from '../../src/lib/standalone-macros.js';
 import {
     installRecordingSequence,
@@ -18,12 +21,12 @@ function countOpacityZero(seq) {
         .filter(s => s.calls.some(c => c.method === 'opacity' && c.args[0] === 0)).length;
 }
 
-test('new Discord Aug/Sept effects are exported on effect with standard contracts and autorec entries', () => {
+test('firearm effects are exported on effect with standard contracts and autorec entries', () => {
     const expected = [
         { key: 'blackPowderBoost', trigger: 'template', menu: 'templatefx', label: 'Black Powder Boost', version: '0.0.1' },
         { key: 'finalShot', trigger: 'ranged-target', menu: 'range', label: 'Final Shot', version: '0.0.1' },
         { key: 'ricochetShot', trigger: 'ranged-target', menu: 'range', label: 'Ricochet Shot', version: '0.0.4' },
-        { key: 'shatteringShot', trigger: 'template', menu: 'templatefx', label: 'Shattering Shot', version: '0.0.1' },
+        { key: 'shatteringShot', trigger: 'template', menu: 'templatefx', label: 'Shattering Shot', version: '0.0.2' },
     ];
 
     for (const item of expected) {
@@ -322,17 +325,28 @@ test('ricochetShot supports unbounded and bounded maxBounces with quarter-size n
     }
 });
 
-test('shatteringShot module resolves template, sizes blast to radius, and shudders targets concurrently via .motion()', async () => {
+test('shatteringShot module auto-adjusts blast size for AA/BLFX templates (V13/V14), D&D 5e items, and shudders targets via .motion()', async () => {
     const rec = installRecordingSequence();
     const restoreMods = withAssetModules();
+    const origFoundry = adapter.foundry;
+    const origCrosshair = Sequencer.Crosshair;
+    const origEskie = globalThis.eskie;
     try {
+        assert.equal(effect.shatteringShot.default_config.radius, null, 'radius defaults to null for auto-sizing');
+
         const caster = makeToken('ss1', 100, 100);
         const target1 = makeToken('ss2', 400, 100);
         const target2 = makeToken('ss3', 450, 150);
-        const mockTemplate = { x: 400, y: 100, distance: 15 };
+        const getExplosionSizes = (seq) => seq.sections
+            .filter(s => s.type === 'effect')
+            .map(s => s.calls.find(c => c.method === 'size')?.args[0])
+            .filter(v => v !== undefined);
 
+        // 1. V13 circle MeasuredTemplateDocument (20ft radius -> 8 grid unit diameter, exact center at 400, 200)
+        adapter.foundry = new FoundryV13Adapter();
+        const v13Circle = { t: 'circle', x: 400, y: 200, distance: 20 };
         const seq = await effect.shatteringShot.create(caster, {
-            template: mockTemplate,
+            template: v13Circle,
             targets: [target1, target2],
         });
         assert.ok(seq);
@@ -342,14 +356,70 @@ test('shatteringShot module resolves template, sizes blast to radius, and shudde
         assert.equal(motions.length, 2, 'each affected target receives a hit shudder motion');
         assert.equal(motions[0].initArgs[0], target1);
         assert.equal(motions[1].initArgs[0], target2);
+        assert.deepEqual(getExplosionSizes(rec.sequences[0]), [8, 8, 8]);
+        const blastLocation = rec.sequences[0].sections
+            .filter(s => s.type === 'effect')[3]
+            .calls.find(c => c.method === 'atLocation')?.args[0];
+        assert.deepEqual(blastLocation.center, { x: 400, y: 200 }, 'circle blast must center on template (x, y)');
 
-        // 15ft radius on 5ft grid = 6 grid unit diameter
-        const explosionSizes = rec.sequences[0].sections
-            .filter(s => s.type === 'effect')
-            .map(s => s.calls.find(c => c.method === 'size')?.args[0])
-            .filter(v => v !== undefined);
-        assert.deepEqual(explosionSizes, [6, 6, 6]);
+        // 2. V13 MeasuredTemplate PlaceableObject (distance on .document) + unsynced legacy config.radius = 15
+        const v13Placeable = { document: { t: 'circle', x: 350, y: 250, distance: 10 } };
+        await effect.shatteringShot.create(caster, { template: v13Placeable, radius: 15 });
+        assert.deepEqual(getExplosionSizes(rec.sequences[1]), [4, 4, 4], 'template radius (10ft -> 4u) overrides stale radius');
+
+        // 3. V13 rectangular/cube MeasuredTemplate (20ft cube has diagonal distance ~28.28 -> 4 grid unit diameter)
+        const v13Cube = { t: 'rect', x: 300, y: 300, direction: 45, distance: Math.hypot(20, 20) };
+        await effect.shatteringShot.create(caster, { template: v13Cube });
+        assert.deepEqual(getExplosionSizes(rec.sequences[2]).map(v => Math.round(v)), [4, 4, 4]);
+
+        // 4. V14 RegionDocument (600px circle on 100px/5ft grid -> 30ft radius -> 12 grid unit diameter)
+        adapter.foundry = new FoundryV14Adapter();
+        const v14Region = {
+            documentName: 'Region',
+            shapes: [{ type: 'circle', x: 500, y: 500, radius: 600 }],
+        };
+        await effect.shatteringShot.create(caster, { template: v14Region });
+        assert.deepEqual(getExplosionSizes(rec.sequences[3]), [12, 12, 12]);
+
+        // 5. AA item/activity metadata when no template is placed yet (25ft sphere -> 10 grid unit diameter)
+        const crosshairConfigs = [];
+        Sequencer.Crosshair = {
+            show: async (cfg) => {
+                crosshairConfigs.push(cfg);
+                return { x: 450, y: 250 };
+            },
+        };
+        await effect.shatteringShot.create(caster, {
+            info: {
+                item: {
+                    system: {
+                        activities: [{ target: { template: { type: 'sphere', size: 25 } } }],
+                    },
+                },
+            },
+        });
+        assert.equal(crosshairConfigs[0].distance, 25);
+        assert.deepEqual(getExplosionSizes(rec.sequences[4]), [10, 10, 10]);
+
+        // 6. BLFX createTemplate generated macro command with templateDocument & V14 regionDocument
+        const blfxEntry = EMP_BLFX_Registry.dnd5e['shattering-shot']?.default?.createTemplate;
+        assert.ok(blfxEntry, 'shatteringShot must be registered in BLFX createTemplate');
+        const AsyncFn = Object.getPrototypeOf(async function () {}).constructor;
+        globalThis.eskie = { effect };
+
+        adapter.foundry = new FoundryV13Adapter();
+        const runBlfxV13 = new AsyncFn('sourceToken', 'templateDocument', 'targetTokens', blfxEntry.animationData.command);
+        await runBlfxV13(caster, { t: 'circle', x: 400, y: 200, distance: 25 }, [target1]);
+        assert.deepEqual(getExplosionSizes(rec.sequences[5]), [10, 10, 10]);
+
+        adapter.foundry = new FoundryV14Adapter();
+        const runBlfxV14 = new AsyncFn('sourceToken', 'regionDocument', 'targetTokens', blfxEntry.animationData.command);
+        await runBlfxV14(caster, { documentName: 'Region', shapes: [{ type: 'circle', x: 400, y: 200, radius: 400 }] }, [target1]);
+        assert.deepEqual(getExplosionSizes(rec.sequences[6]), [8, 8, 8]);
     } finally {
+        adapter.foundry = origFoundry;
+        Sequencer.Crosshair = origCrosshair;
+        globalThis.eskie = origEskie;
         restoreMods();
         rec.restore();
     }
@@ -448,7 +518,7 @@ test('ghostWalk uses split non-persistent + persistent outflow auras, eskie smok
     }
 });
 
-test('standalone macros for all 4 new and 2 updated Discord Aug/Sept animations pass Sequencer 4.3.1 motion & toggle contracts', async () => {
+test('standalone firearm and stealth macros pass Sequencer 4.3.1 motion & toggle contracts', async () => {
     // 1. black-powder-boost.js
     const bpRes = await runStandaloneMacro('black-powder-boost.js', { crosshairResult: { x: 450, y: 150 } });
     assert.equal(bpRes.sequences.length, 1);
@@ -487,13 +557,34 @@ test('standalone macros for all 4 new and 2 updated Discord Aug/Sept animations 
     assert.equal(rsBounded.sequences[1].sections.filter(s => s.type === 'effect').length, 2);
     assert.deepEqual(rsBounded.effectEnds, [{ name: 'RicochetShotMarker*' }]);
 
-    // 4. shattering-shot.js
+    // 4. shattering-shot.js (default crosshair 15ft -> 6u, V13 template 25ft -> 10u, V14 region 400px -> 8u, item 20ft -> 8u)
+    const getSizes = (seq) => seq.sections
+        .filter(s => s.type === 'effect')
+        .map(s => s.calls.find(c => c.method === 'size')?.args[0])
+        .filter(v => v !== undefined);
     const ssRes = await runStandaloneMacro('shattering-shot.js', {
         crosshairResult: { x: 400, y: 150 },
         targets: [makeToken('t1', 350, 100), makeToken('t2', 450, 100)],
     });
     assert.equal(ssRes.sequences.length, 1);
     assert.equal(ssRes.sequences[0].sections.filter(s => s.type === 'motion').length, 2);
+    assert.deepEqual(getSizes(ssRes.sequences[0]), [6, 6, 6]);
+
+    const ssV13Template = await runStandaloneMacro('shattering-shot.js', {
+        scope: { template: { t: 'circle', x: 400, y: 200, distance: 25 } },
+    });
+    assert.deepEqual(getSizes(ssV13Template.sequences[0]), [10, 10, 10]);
+
+    const ssV14Region = await runStandaloneMacro('shattering-shot.js', {
+        scope: { template: { documentName: 'Region', shapes: [{ type: 'circle', x: 400, y: 200, radius: 400 }] } },
+    });
+    assert.deepEqual(getSizes(ssV14Region.sequences[0]), [8, 8, 8]);
+
+    const ssItem = await runStandaloneMacro('shattering-shot.js', {
+        crosshairResult: { x: 400, y: 200 },
+        scope: { item: { system: { activities: [{ target: { template: { type: 'sphere', size: 20 } } }] } } },
+    });
+    assert.deepEqual(getSizes(ssItem.sequences[0]), [8, 8, 8]);
 
     // 5. ghost-walk.js (start + toggle-off)
     const gwTok = makeToken('gwStand', 100, 100);

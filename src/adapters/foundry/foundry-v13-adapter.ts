@@ -195,15 +195,43 @@ export class FoundryV13Adapter extends BaseFoundryAdapter {
             }
         }
 
-        const width = doc.width ?? placeable?.width ?? 0;
-        const height = Math.sqrt(Math.max(0, distance * distance - width * width));
-
-        const center = {
-            x: primary.x + (width / 2) * (gridSize / gridDistance),
-            y: primary.y + (height / 2) * (gridSize / gridDistance)
-        };
+        let center: { x: number; y: number };
+        if (doc.t === 'circle') {
+            center = { x: primary.x, y: primary.y };
+        } else if (doc.t === 'rect' && secondary) {
+            center = {
+                x: (primary.x + secondary.x) / 2,
+                y: (primary.y + secondary.y) / 2
+            };
+        } else {
+            const width = doc.width ?? placeable?.width ?? 0;
+            const height = Math.sqrt(Math.max(0, distance * distance - width * width));
+            center = {
+                x: primary.x + (width / 2) * (gridSize / gridDistance),
+                y: primary.y + (height / 2) * (gridSize / gridDistance)
+            };
+        }
 
         return [primary, secondary, center];
+    }
+
+    /**
+     * Extracts the effective radius (in scene grid distance units) from a Foundry V13 MeasuredTemplate.
+     * Circular templates return `distance`; rectangular templates convert diagonal `distance` to half-side.
+     *
+     * @param {MeasuredTemplate|MeasuredTemplateDocument|null} template Target template placeable or document
+     * @returns {number|null} Effective radius in scene distance units, or null if unavailable
+     */
+    override getTemplateRadius(template: any): number | null {
+        if (!template) return null;
+        const doc = template.document ? template.document : template;
+        const distance = Number(doc.distance);
+        if (!Number.isFinite(distance) || distance <= 0) return null;
+
+        if (doc.t === 'rect') {
+            return Math.sqrt((distance * distance) / 2) / 2;
+        }
+        return distance;
     }
 
     /* -------------------------------------------- */

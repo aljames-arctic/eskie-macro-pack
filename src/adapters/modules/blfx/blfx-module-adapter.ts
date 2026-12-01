@@ -269,15 +269,19 @@ if (effectFn?.play) {
         return `// Eskie Macro Pack Autorec (Template)
 const config = ${serializedConfig};
 
-const token = (typeof sourceToken !== 'undefined' && sourceToken) || (typeof workflow !== 'undefined' && workflow?.token) || canvas?.tokens?.controlled?.[0] || null;
-const template = (typeof templateDocument !== 'undefined' && templateDocument) || (typeof template !== 'undefined' && template) || (typeof templateDoc !== 'undefined' && templateDoc) || (typeof workflow !== 'undefined' && workflow?.template) || null;
-const targets = (typeof targetTokens !== 'undefined' && targetTokens) || (typeof targets !== 'undefined' && targets) || (typeof workflow !== 'undefined' && (workflow?.targets?.first?.() ? Array.from(workflow.targets) : [])) || [];
-if (template) config.template = template;
-if (targets?.length) config.targets = targets;
+const resolvedToken = (typeof sourceToken !== 'undefined' && sourceToken) || (typeof workflow !== 'undefined' && workflow?.token) || canvas?.tokens?.controlled?.[0] || null;
+const resolvedTemplate = (typeof templateDocument !== 'undefined' && templateDocument) || (typeof template !== 'undefined' && template) || (typeof templateDoc !== 'undefined' && templateDoc) || (typeof regionDocument !== 'undefined' && regionDocument) || (typeof region !== 'undefined' && region) || (typeof workflow !== 'undefined' && workflow?.template) || null;
+const resolvedTargets = (typeof targetTokens !== 'undefined' && targetTokens) || (typeof targets !== 'undefined' && targets) || (typeof workflow !== 'undefined' && (workflow?.targets?.first?.() ? Array.from(workflow.targets) : [])) || [];
+const resolvedItem = (typeof item !== 'undefined' && item) || (typeof workflow !== 'undefined' && workflow?.item) || null;
+const resolvedActivity = (typeof activity !== 'undefined' && activity) || (typeof workflow !== 'undefined' && workflow?.activity) || null;
+if (resolvedTemplate) config.template = resolvedTemplate;
+if (resolvedTargets?.length) config.targets = resolvedTargets;
+if (resolvedItem) config.item = resolvedItem;
+if (resolvedActivity) config.activity = resolvedActivity;
 const adapter = game.modules.get('${MODULE_ID}')?.api?.adapter ?? foundry.utils;
 const effect = adapter.getProperty(globalThis, '${animation}');
 if (effect?.play) {
-    await effect.play(token, config);
+    await effect.play(resolvedToken, config);
 }`;
     }
 
@@ -315,11 +319,17 @@ if (effect?.play) {
     return `// Eskie Macro Pack Autorec
 const config = ${serializedConfig};
 
-const token = (typeof sourceToken !== 'undefined' && sourceToken) || (typeof workflow !== 'undefined' && workflow?.token) || canvas?.tokens?.controlled?.[0] || null;
+const resolvedToken = (typeof sourceToken !== 'undefined' && sourceToken) || (typeof workflow !== 'undefined' && workflow?.token) || canvas?.tokens?.controlled?.[0] || null;
+const resolvedTemplate = (typeof templateDocument !== 'undefined' && templateDocument) || (typeof template !== 'undefined' && template) || (typeof templateDoc !== 'undefined' && templateDoc) || (typeof regionDocument !== 'undefined' && regionDocument) || (typeof region !== 'undefined' && region) || (typeof workflow !== 'undefined' && workflow?.template) || null;
+const resolvedItem = (typeof item !== 'undefined' && item) || (typeof workflow !== 'undefined' && workflow?.item) || null;
+const resolvedActivity = (typeof activity !== 'undefined' && activity) || (typeof workflow !== 'undefined' && workflow?.activity) || null;
+if (resolvedTemplate) config.template = resolvedTemplate;
+if (resolvedItem) config.item = resolvedItem;
+if (resolvedActivity) config.activity = resolvedActivity;
 const adapter = game.modules.get('${MODULE_ID}')?.api?.adapter ?? foundry.utils;
 const effect = adapter.getProperty(globalThis, '${animation}');
-if (effect?.play && token) {
-    await effect.play(token, config);
+if (effect?.play && resolvedToken) {
+    await effect.play(resolvedToken, config);
 }`;
 }
 

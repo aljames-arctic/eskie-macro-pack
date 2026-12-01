@@ -190,4 +190,15 @@ export class BaseSystemAdapter {
         const rawType = actor.system?.details?.type?.value ?? actor.system?.details?.type ?? null;
         return typeof rawType === 'string' ? rawType : null;
     }
+
+    /**
+     * Extracts a template radius (in scene distance units) configured on an item or activity
+     * passed through Automated Animations (`config.info`) or Boss Loot FX (`config.item`/`config.activity`).
+     *
+     * @param {Object} [_config={}] Effect configuration containing item, activity, workflow, or AA info
+     * @returns {number|null} Effective radius in scene distance units, or null if unavailable
+     */
+    getItemTemplateRadius(_config: any = {}): number | null {
+        return null;
+    }
 }

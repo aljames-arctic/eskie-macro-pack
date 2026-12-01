@@ -8,9 +8,11 @@ import { adapter } from '../../../adapters/index.js';
 import { applySound, DEFAULT_SOUND_CONFIG } from '../../utils/sound.js';
 import { resolveMotionTarget } from '../../utils/motion.js';
 
+const DEFAULT_RADIUS = 15;
+
 export interface ShatteringShotConfig {
     id?: string;
-    radius?: number;
+    radius?: number | null;
     template?: MeasuredTemplateDocument;
     targets?: Token[];
     sound?: SoundConfig;
@@ -19,7 +21,7 @@ export interface ShatteringShotConfig {
 
 const DEFAULT_CONFIG: ShatteringShotConfig = {
     id: 'shatteringShot',
-    radius: 15,
+    radius: null,
     targets: [],
     sound: { ...DEFAULT_SOUND_CONFIG },
 };
@@ -28,10 +30,22 @@ async function create(token: Token, config: ShatteringShotConfig = {}): Promise<
     if (!token) return null;
     config = settingsOverride(config);
     const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const { radius, template, sound } = mConfig;
+    const { template, sound } = mConfig;
 
-    const effectiveRadius = (template as any)?.distance ?? radius ?? 15;
+    let effectiveRadius = DEFAULT_RADIUS;
+    const templateRadius = template ? adapter.getTemplateRadius(template) : null;
+    const itemRadius = templateRadius === null ? adapter.getItemTemplateRadius(mConfig) : null;
+    if (templateRadius !== null) {
+        effectiveRadius = templateRadius;
+    } else if (itemRadius !== null) {
+        effectiveRadius = itemRadius;
+    } else if (mConfig.radius !== null && mConfig.radius !== undefined) {
+        effectiveRadius = mConfig.radius;
+    }
+
     const cfg = {
+        t: 'circle',
+        distance: effectiveRadius,
         radius: effectiveRadius,
         label: 'Shattering Shot',
         icon: token.document.texture?.src ?? '',
@@ -137,4 +151,4 @@ export const shatteringShot: AnimationEffectModule<ShatteringShotConfig> = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('shatteringShot', 'template', 'eskie.effect.shatteringShot', DEFAULT_CONFIG, '0.0.1', 'Shattering Shot');
+adapter.autorec.register('shatteringShot', 'template', 'eskie.effect.shatteringShot', DEFAULT_CONFIG, '0.0.2', 'Shattering Shot');

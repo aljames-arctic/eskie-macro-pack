@@ -286,6 +286,24 @@ test('Template position extraction: V13 MeasuredTemplate vs V14+ Region shapes',
     // V14 delegates MeasuredTemplate to V13 super method
     const v14TemplatePos = v14.getTemplatePosition(mockTemplate);
     assert.deepEqual(v14TemplatePos, v13Pos);
+
+    // V13 circle center matches origin (x, y) and getTemplateRadius extracts distance / rect half-side
+    const v13Circle = { t: 'circle', x: 500, y: 600, distance: 20 };
+    const v13CirclePos = v13.getTemplatePosition(v13Circle);
+    assert.deepEqual(v13CirclePos[2], { x: 500, y: 600 }, 'circle template center must equal (x, y)');
+    assert.equal(v13.getTemplateRadius(v13Circle), 20);
+    assert.equal(v13.getTemplateRadius({ document: v13Circle }), 20);
+
+    const v13Cube = { t: 'rect', x: 300, y: 300, direction: 45, distance: Math.hypot(20, 20) };
+    const v13CubePos = v13.getTemplatePosition(v13Cube);
+    assert.equal(Math.round(v13CubePos[2].x), 500);
+    assert.equal(Math.round(v13CubePos[2].y), 500);
+    assert.equal(Math.round(v13.getTemplateRadius(v13Cube)), 10);
+
+    // V14 Region radius conversion (pixels -> scene distance units) and MeasuredTemplate delegation
+    assert.equal(v14.getTemplateRadius(mockRegion), 20); // 400px / 100px * 5ft = 20ft
+    assert.equal(v14.getTemplateRadius(v13Circle), 20);
+    assert.equal(v14.getTemplateRadius({ documentName: 'Region', shapes: [{ type: 'rectangle', width: 400, height: 400 }] }), 10);
 });
 
 test('Permission tiers and ownership evaluation on BaseFoundryAdapter', () => {

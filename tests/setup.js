@@ -410,7 +410,8 @@ globalThis.game = {
         id: 'gm-user-1',
         name: 'Game Master',
         isGM: true,
-        role: 4
+        role: 4,
+        targets: new Set()
     },
     users: [
         {

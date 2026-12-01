@@ -272,6 +272,10 @@ class Adapter {
         return this.foundry.getTemplatePosition(template, config);
     }
 
+    getTemplateRadius(template: any): number | null {
+        return this.foundry.getTemplateRadius(template);
+    }
+
     getCrosshairPosition(position: any, config = {}) {
         return this.foundry.getCrosshairPosition(position, config);
     }
@@ -507,6 +511,10 @@ class Adapter {
 
     getCreatureType(actor: any) {
         return this.system.getCreatureType(actor);
+    }
+
+    getItemTemplateRadius(config = {}): number | null {
+        return this.system.getItemTemplateRadius(config);
     }
 }
 

@@ -312,4 +312,52 @@ export class Dnd5eSystemAdapter extends BaseSystemAdapter {
         const rawType = typeof detailType === 'object' && detailType !== null ? detailType.value : detailType;
         return typeof rawType === 'string' ? rawType.toLowerCase() : null;
     }
+
+    /**
+     * Parses a D&D 5e v4+ template configuration (`{ size, type }`) into an effective radius.
+     * Cubes and squares report side length in `size` and return `size / 2`.
+     *
+     * @param {Object|null} templateCfg D&D 5e `target.template` data
+     * @returns {number|null}
+     * @private
+     */
+    _parseTemplateRadius(templateCfg: any): number | null {
+        if (!templateCfg) return null;
+        const size = Number(templateCfg.size);
+        if (!Number.isFinite(size) || size <= 0) return null;
+        const templateType = String(templateCfg.type ?? '').toLowerCase();
+        if (templateType === 'cube' || templateType === 'square') {
+            return size / 2;
+        }
+        return size;
+    }
+
+    /**
+     * Extracts the configured template radius from a D&D 5e v4+ activity or item passed through
+     * Automated Animations (`config.info`) or Boss Loot FX (`config.activity` / `config.item`).
+     *
+     * @param {Object} [config={}] Effect configuration
+     * @returns {number|null} Effective radius in scene distance units, or null if unavailable
+     */
+    override getItemTemplateRadius(config: any = {}): number | null {
+        const activity = config.activity ?? config.info?.workflow?.activity ?? config.workflow?.activity ?? null;
+        const activityRadius = this._parseTemplateRadius(activity?.target?.template);
+        if (activityRadius !== null) return activityRadius;
+
+        const item = config.item ?? config.info?.item ?? config.workflow?.item ?? null;
+        if (!item?.system) return null;
+
+        const activities = item.system.activities;
+        if (activities) {
+            const list = Array.isArray(activities)
+                ? activities
+                : (activities.values ? Array.from(activities.values()) : Object.values(activities));
+            for (const act of list) {
+                const parsed = this._parseTemplateRadius((act as any)?.target?.template);
+                if (parsed !== null) return parsed;
+            }
+        }
+
+        return this._parseTemplateRadius(item.system.target?.template);
+    }
 }

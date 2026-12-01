@@ -145,6 +145,52 @@ export class FoundryV14Adapter extends FoundryV13Adapter {
         return super.getTemplatePosition(template, config);
     }
 
+    /**
+     * Extracts the effective radius (in scene grid distance units) from a Foundry V14+ Region
+     * or delegates MeasuredTemplates to the V13 adapter.
+     *
+     * @param {Region|RegionDocument|MeasuredTemplate|MeasuredTemplateDocument|null} template Target region or template
+     * @returns {number|null} Effective radius in scene distance units, or null if unavailable
+     */
+    override getTemplateRadius(template: any): number | null {
+        if (!template) return null;
+        const doc = template.document ? template.document : template;
+        const isRegion = doc.documentName === 'Region' || Boolean(doc.shapes) || Boolean(template.shapes);
+
+        if (isRegion) {
+            const { size: gridSize, distance: gridDistance } = this.getSceneDimensions(canvas?.scene);
+            if (!Number.isFinite(gridSize) || gridSize <= 0 || !Number.isFinite(gridDistance) || gridDistance <= 0) {
+                return null;
+            }
+
+            const shapes = doc.shapes?.contents ?? doc.shapes ?? template.shapes ?? [];
+            const shapeList = Array.isArray(shapes) ? shapes : (shapes.values ? Array.from(shapes.values()) : []);
+            const shape = shapeList[0] ?? doc.toObject?.()?.shapes?.[0] ?? null;
+
+            let radiusPx = 0;
+            if (shape) {
+                if (shape.type === 'circle' || (Number.isFinite(shape.radius) && shape.radius > 0)) {
+                    radiusPx = Number(shape.radius);
+                } else if (shape.type === 'ellipse' && Number.isFinite(shape.radiusX)) {
+                    radiusPx = Math.max(Number(shape.radiusX), Number(shape.radiusY ?? shape.radiusX));
+                } else if (shape.type === 'rectangle' && Number.isFinite(shape.width)) {
+                    radiusPx = Math.max(Number(shape.width), Number(shape.height ?? shape.width)) / 2;
+                }
+            }
+
+            if (radiusPx <= 0) {
+                const bounds = this.getRegionBounds(template);
+                if (bounds.width > 0 || bounds.height > 0) {
+                    radiusPx = Math.max(bounds.width, bounds.height) / 2;
+                }
+            }
+
+            return radiusPx > 0 ? (radiusPx / gridSize) * gridDistance : null;
+        }
+
+        return super.getTemplateRadius(template);
+    }
+
     /* -------------------------------------------- */
     /*  Scene & Level Background (V14+ Levels)      */
     /* -------------------------------------------- */

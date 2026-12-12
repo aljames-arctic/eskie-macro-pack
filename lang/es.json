@@ -11,6 +11,9 @@
                 "hint": "Forzar una actualización del Auto-Reconocimiento de Automated Animations."
             }
         },
+        "autoanimations": {
+            "eskieMenuVersionWarning": "Eskie Macro Pack: Se requiere Automated Animations v{minVersion}+ para registrar los efectos de Eskie Effects en los menús desplegables de Automated Animations (se encontró v{currentVersion})."
+        },
         "traps": {
             "fire": {
                 "title": "Fuego"

@@ -175,7 +175,8 @@
             }
         },
         "autoanimations": {
-            "skipped": "Automated Animations integration skipped."
+            "skipped": "Automated Animations integration skipped.",
+            "eskieMenuVersionWarning": "Eskie Macro Pack: Automated Animations v{minVersion}+ is required to register Eskie Effects assets into Automated Animations dropdown menus (found v{currentVersion})."
         },
         "updateMenu": {
             "menuTitle": "Automated Animations Integration",

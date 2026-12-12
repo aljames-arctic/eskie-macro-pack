@@ -21,6 +21,10 @@ declare global {
   var dnd5e: any;
   var FXMASTER: any;
   var foundrySummons: any;
+  var AutomatedAnimations: {
+    refreshDatabase?: () => void;
+    [key: string]: any;
+  } | undefined;
 
   interface ModuleConfig {
     [key: string]: any;
@@ -45,7 +49,8 @@ declare global {
 
   namespace Hooks {
     interface HookConfig {
-      'aa.ready': () => void;
+      'aa.ready': (aaDatabase?: Record<string, any>) => void;
+      'registerSequencerDatabaseEntries': (moduleName: string) => void;
       'socketlib.ready': () => void;
       'blfx.register.CustomAutoRec': (...args: any[]) => void;
     }
@@ -106,7 +111,8 @@ declare module 'fvtt-types/configuration' {
 
   namespace Hooks {
     interface HookConfig {
-      'aa.ready': () => void;
+      'aa.ready': (aaDatabase?: Record<string, any>) => void;
+      'registerSequencerDatabaseEntries': (moduleName: string) => void;
       'socketlib.ready': () => void;
       'blfx.register.CustomAutoRec': (...args: any[]) => void;
     }

@@ -7,6 +7,18 @@ import { autorecUpdateFormApplication, generateAutorecUpdate } from "../../../ui
 import { blfxAdapter } from "../blfx/blfx-module-adapter.js";
 import { log } from '../../../lib/logger.js';
 import { localize, format } from "../../../lib/utils.js";
+import {
+    registerEskieAssetsInAutoAnimations,
+    handleLateEskieDatabaseRegistration,
+    MIN_AA_DATABASE_VERSION,
+    EskieAaRegistrationResult,
+} from "./eskieDatabaseIntegration.js";
+import {
+    ESKIE_AA_MENU_UPDATES,
+    ESKIE_FREE_MENU_UPDATES,
+    ESKIE_PREMIUM_MENU_UPDATES,
+    EskieMenuUpdateTables,
+} from "./eskieMenuUpdates.js";
 
 const foundryPlatform = new BaseFoundryAdapter();
 
@@ -227,6 +239,33 @@ export class AutoanimationsModuleAdapter extends BaseModuleAdapter {
             await game.settings.set(MODULE_ID, "autorecVersion", moduleVersion);
         }
     }
+
+    /**
+     * Registers active Eskie Effects assets into Automated Animations dropdown menus.
+     * @param {Record<string, any> | null} [aaDatabase] AA database passed by `aa.ready`
+     * @param {EskieMenuUpdateTables} [tables=ESKIE_AA_MENU_UPDATES] Declarative menu update tables
+     * @returns {EskieAaRegistrationResult} Registration summary
+     */
+    registerEskieAssets(
+        aaDatabase?: Record<string, any> | null,
+        tables: EskieMenuUpdateTables = ESKIE_AA_MENU_UPDATES
+    ): EskieAaRegistrationResult {
+        return registerEskieAssetsInAutoAnimations(aaDatabase, tables);
+    }
+
+    /**
+     * Completes deferred Eskie Effects dropdown registration when Sequencer registers
+     * `eskie` or `eskie-free` after `aa.ready` has already fired.
+     * @param {string} moduleName Sequencer database namespace just registered
+     * @param {EskieMenuUpdateTables} [tables=ESKIE_AA_MENU_UPDATES] Declarative menu update tables
+     * @returns {EskieAaRegistrationResult | null} Registration summary or null if unrelated
+     */
+    handleLateEskieDatabase(
+        moduleName: string,
+        tables: EskieMenuUpdateTables = ESKIE_AA_MENU_UPDATES
+    ): EskieAaRegistrationResult | null {
+        return handleLateEskieDatabaseRegistration(moduleName, tables);
+    }
 }
 
 export const autoanimationsAdapter = new AutoanimationsModuleAdapter();
@@ -248,5 +287,19 @@ export const autoanimations = {
     register,
     submit,
     createAutorecEntry,
-    standardizeTrigger
+    standardizeTrigger,
+    registerEskieAssets: (aaDatabase?: Record<string, any> | null, tables?: EskieMenuUpdateTables) =>
+        autoanimationsAdapter.registerEskieAssets(aaDatabase, tables),
+    handleLateEskieDatabase: (moduleName: string, tables?: EskieMenuUpdateTables) =>
+        autoanimationsAdapter.handleLateEskieDatabase(moduleName, tables),
+    eskieMenuUpdates: ESKIE_AA_MENU_UPDATES,
+};
+
+export {
+    ESKIE_AA_MENU_UPDATES,
+    ESKIE_FREE_MENU_UPDATES,
+    ESKIE_PREMIUM_MENU_UPDATES,
+    MIN_AA_DATABASE_VERSION,
+    registerEskieAssetsInAutoAnimations,
+    handleLateEskieDatabaseRegistration,
 };

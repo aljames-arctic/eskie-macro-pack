@@ -2,7 +2,7 @@ import { initializeFoundryAdapter, BaseFoundryAdapter } from './foundry/index.js
 import { initializeSystemAdapter, BaseSystemAdapter } from './system/index.js';
 import { GenericSystemAdapter } from './system/generic-system-adapter.js';
 import { initializeModuleAdapters, BaseModuleAdapter } from './modules/index.js';
-import { autoanimationsAdapter } from './modules/autoanimations/autoanimations-module-adapter.js';
+import { autoanimationsAdapter, AutoanimationsModuleAdapter } from './modules/autoanimations/autoanimations-module-adapter.js';
 import { blfxAdapter } from './modules/blfx/blfx-module-adapter.js';
 import { socketlibAdapter } from './modules/socketlib/socketlib-module-adapter.js';
 import { midiQolAdapter } from './modules/midi-qol/midi-qol-module-adapter.js';
@@ -82,8 +82,8 @@ class Adapter {
     }
 
 
-    get autoanimations() {
-        return this.modules.get('autoanimations') ?? autoanimationsAdapter;
+    get autoanimations(): AutoanimationsModuleAdapter {
+        return (this.modules.get('autoanimations') as AutoanimationsModuleAdapter) ?? autoanimationsAdapter;
     }
 
     get blfx() {

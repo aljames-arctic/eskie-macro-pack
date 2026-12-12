@@ -85,11 +85,16 @@ Hooks.once('ready', async () => {
     loadWorldScripts();
 });
 
-Hooks.once('aa.ready', async () => {
+Hooks.once('aa.ready', async (aaDatabase?: Record<string, any>) => {
     status.aaReady = true;
+    adapter.autoanimations.registerEskieAssets(aaDatabase);
     if (status.ready) {
         await adapter.autorec.submit();
     }
+});
+
+Hooks.on('registerSequencerDatabaseEntries', (moduleName: string) => {
+    adapter.autoanimations.handleLateEskieDatabase(moduleName);
 });
 
 Hooks.once('socketlib.ready', async () => { await (adapter.socketlib as any).register(); });

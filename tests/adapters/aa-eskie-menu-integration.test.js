@@ -86,22 +86,28 @@ function createEmptyAaDb() {
     };
 }
 
-function setupTestEnv({ modules = [], sequencerEntries = {}, existingAaTranslations = {}, isGM = true, hasRefresh = true } = {}) {
+function setupTestEnv({ modules = [], sequencerEntries = {}, existingAaTranslations = {}, isGM = true, hasRefresh = true, foundryGeneration = 14 } = {}) {
     const saved = {
         modules: game.modules,
         user: game.user,
+        release: game.release,
+        version: game.version,
         i18nHas: game.i18n.has,
         i18nTranslations: game.i18n.translations,
         warn: ui.notifications.warn,
+        consoleWarn: console.warn,
         seqDb: Sequencer.Database,
         aaGlobal: globalThis.AutomatedAnimations,
     };
 
     const notifications = [];
+    const consoleWarnings = [];
     let refreshCalls = 0;
 
     game.modules = new Map(modules.map((m) => [m.id, m]));
     game.user = { ...game.user, isGM };
+    game.release = { ...game.release, generation: foundryGeneration };
+    game.version = `${foundryGeneration}.0`;
     game.i18n.translations = {
         autoanimations: {
             menuTypes: { ...(existingAaTranslations.menuTypes ?? {}) },
@@ -120,6 +126,7 @@ function setupTestEnv({ modules = [], sequencerEntries = {}, existingAaTranslati
         return Boolean(cursor);
     };
     ui.notifications.warn = (msg) => notifications.push(msg);
+    console.warn = (...args) => consoleWarnings.push(args.join(' '));
     Sequencer.Database = createSequencerDbMock(sequencerEntries);
     globalThis.AutomatedAnimations = hasRefresh
         ? { refreshDatabase: () => { refreshCalls++; } }
@@ -129,13 +136,17 @@ function setupTestEnv({ modules = [], sequencerEntries = {}, existingAaTranslati
 
     return {
         notifications,
+        consoleWarnings,
         getRefreshCalls: () => refreshCalls,
         restore() {
             game.modules = saved.modules;
             game.user = saved.user;
+            game.release = saved.release;
+            game.version = saved.version;
             game.i18n.has = saved.i18nHas;
             game.i18n.translations = saved.i18nTranslations;
             ui.notifications.warn = saved.warn;
+            console.warn = saved.consoleWarn;
             Sequencer.Database = saved.seqDb;
             globalThis.AutomatedAnimations = saved.aaGlobal;
             resetEskieAaIntegrationState();
@@ -266,14 +277,15 @@ test('skips silently when Automated Animations or Eskie Effects modules are inac
     }
 });
 
-test('gates registration behind AA >= 8.0.8 and warns GM once on outdated AA or missing refreshDatabase API', () => {
-    const envOldVersion = setupTestEnv({
+test('gates registration behind AA >= 8.0.8 and logs a console-only warning on Foundry v14+ (silent on v13)', () => {
+    const envOldVersionV14 = setupTestEnv({
         modules: [
             { id: 'autoanimations', active: true, version: '8.0.6' },
             { id: 'eskie-effects-free', active: true, version: '1.13.0' },
         ],
         isGM: true,
         hasRefresh: false,
+        foundryGeneration: 14,
     });
     try {
         const aaDb = createEmptyAaDb();
@@ -281,32 +293,57 @@ test('gates registration behind AA >= 8.0.8 and warns GM once on outdated AA or 
         assert.equal(res1.registered, 0);
         assert.equal(res1.refreshed, false);
         assert.ok(res1.warning?.includes(MIN_AA_DATABASE_VERSION));
-        assert.equal(envOldVersion.notifications.length, 1);
-        assert.equal(envOldVersion.getRefreshCalls(), 0);
+        assert.equal(envOldVersionV14.notifications.length, 0);
+        assert.equal(envOldVersionV14.consoleWarnings.length, 1);
+        assert.ok(envOldVersionV14.consoleWarnings[0].includes(MIN_AA_DATABASE_VERSION));
+        assert.equal(envOldVersionV14.getRefreshCalls(), 0);
 
-        // Second call in same session does not spam duplicate GM notifications
+        // Second call in same session does not spam duplicate console warnings
         registerEskieAssetsInAutoAnimations(aaDb);
-        assert.equal(envOldVersion.notifications.length, 1);
+        assert.equal(envOldVersionV14.notifications.length, 0);
+        assert.equal(envOldVersionV14.consoleWarnings.length, 1);
     } finally {
-        envOldVersion.restore();
+        envOldVersionV14.restore();
     }
 
-    const envMissingApi = setupTestEnv({
+    const envMissingApiV14 = setupTestEnv({
         modules: [
             { id: 'autoanimations', active: true, version: '8.0.8' },
             { id: 'eskie-effects-free', active: true, version: '1.13.0' },
         ],
         isGM: false,
         hasRefresh: false,
+        foundryGeneration: 14,
     });
     try {
         const res = registerEskieAssetsInAutoAnimations(createEmptyAaDb());
         assert.equal(res.refreshed, false);
         assert.ok(res.warning?.includes(MIN_AA_DATABASE_VERSION));
-        // Non-GM player receives console warning only, not GM UI notification
-        assert.equal(envMissingApi.notifications.length, 0);
+        assert.equal(envMissingApiV14.notifications.length, 0);
+        assert.equal(envMissingApiV14.consoleWarnings.length, 1);
     } finally {
-        envMissingApi.restore();
+        envMissingApiV14.restore();
+    }
+
+    const envOldVersionV13 = setupTestEnv({
+        modules: [
+            { id: 'autoanimations', active: true, version: '7.0.22' },
+            { id: 'eskie-effects-free', active: true, version: '1.13.0' },
+        ],
+        isGM: true,
+        hasRefresh: false,
+        foundryGeneration: 13,
+    });
+    try {
+        const res = registerEskieAssetsInAutoAnimations(createEmptyAaDb());
+        assert.equal(res.registered, 0);
+        assert.equal(res.refreshed, false);
+        assert.equal(res.warning, undefined);
+        assert.equal(envOldVersionV13.notifications.length, 0);
+        assert.equal(envOldVersionV13.consoleWarnings.length, 0);
+        assert.equal(envOldVersionV13.getRefreshCalls(), 0);
+    } finally {
+        envOldVersionV13.restore();
     }
 });
 

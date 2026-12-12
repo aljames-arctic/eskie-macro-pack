@@ -19,6 +19,7 @@ const foundryPlatform = new BaseFoundryAdapter();
  * - 8.0.8 fixed `_templates` preservation across `refreshDatabase()` re-registrations.
  */
 export const MIN_AA_DATABASE_VERSION = '8.0.8';
+const MIN_AA_WARNING_FOUNDRY_GENERATION = 14;
 
 const VALID_AA_DB_SECTIONS: ReadonlySet<string> = new Set<EskieAaDbSection>([
     'melee',
@@ -529,7 +530,8 @@ function applyTierTable(
  *
  * Requires Automated Animations `>= 8.0.8` (`AutomatedAnimations.refreshDatabase`).
  * When an older version of Automated Animations is active alongside an Eskie Effects
- * module, logs a warning and notifies the GM without throwing.
+ * module on Foundry VTT v14+, logs a console warning once without throwing or showing
+ * a UI notification.
  *
  * @param {Record<string, any> | null} [aaDatabase] The `aaDatabase` object supplied by the `aa.ready` hook.
  * @param {EskieMenuUpdateTables} [tables=ESKIE_AA_MENU_UPDATES] Declarative menu map tables.
@@ -573,17 +575,18 @@ export function registerEskieAssetsInAutoAnimations(
     const hasRefreshApi = Boolean(aaApi?.refreshDatabase);
 
     if (!hasRequiredVersion || !hasRefreshApi) {
-        const currentVersion = aaModule.version ?? 'unknown';
-        const warning = format(
-            'EMP.autoanimations.eskieMenuVersionWarning',
-            { minVersion: MIN_AA_DATABASE_VERSION, currentVersion },
-            `Eskie Macro Pack: Automated Animations v${MIN_AA_DATABASE_VERSION}+ is required to register Eskie Effects assets into Automated Animations dropdown menus (found v${currentVersion}).`
-        );
-        result.warning = warning;
-        log.warn(warning);
-        if (game.user.isGM && !warnedOutdatedAa) {
-            warnedOutdatedAa = true;
-            ui.notifications.warn(warning);
+        if (foundryPlatform.generation >= MIN_AA_WARNING_FOUNDRY_GENERATION) {
+            const currentVersion = aaModule.version ?? 'unknown';
+            const warning = format(
+                'EMP.autoanimations.eskieMenuVersionWarning',
+                { minVersion: MIN_AA_DATABASE_VERSION, currentVersion },
+                `Eskie Macro Pack: Automated Animations v${MIN_AA_DATABASE_VERSION}+ is required to register Eskie Effects assets into Automated Animations dropdown menus (found v${currentVersion}).`
+            );
+            result.warning = warning;
+            if (!warnedOutdatedAa) {
+                warnedOutdatedAa = true;
+                log.warn(warning);
+            }
         }
         return result;
     }

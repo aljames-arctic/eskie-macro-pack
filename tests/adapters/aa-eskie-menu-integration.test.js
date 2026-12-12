@@ -167,18 +167,35 @@ test('ESKIE_AA_MENU_UPDATES tables enforce strict schema, tier namespaces, and A
 
             for (const [title, assetMap] of Object.entries(titleMap)) {
                 assert.ok(title.trim().length > 0, `Empty title in ${tier}.${category}`);
+                const seenVariantKeys = new Set();
                 for (const [assetPath, spec] of Object.entries(assetMap)) {
                     assert.ok(
                         assetPath.startsWith(expectedPrefix),
                         `${tier} entry "${assetPath}" must start with "${expectedPrefix}"`
                     );
                     assert.ok(spec.variant && spec.variant.trim().length > 0, `Missing variant on "${assetPath}"`);
+                    const variantKey = toAaKey(spec.variant);
+                    assert.ok(
+                        !seenVariantKeys.has(variantKey),
+                        `Duplicate variant key "${variantKey}" (${spec.variant}) in ${tier}.${category}["${title}"]`
+                    );
+                    seenVariantKeys.add(variantKey);
                     assert.ok(
                         semverPattern.test(spec.minVersion),
                         `Invalid minVersion "${spec.minVersion}" on "${assetPath}"`
                     );
                 }
             }
+        }
+    }
+
+    // Every free category/title must exist in premium so dual-module installs cleanly supersede free without orphaned titles
+    for (const [category, titleMap] of Object.entries(ESKIE_FREE_MENU_UPDATES)) {
+        for (const title of Object.keys(titleMap)) {
+            assert.ok(
+                ESKIE_PREMIUM_MENU_UPDATES[category]?.[title],
+                `Free entry ${category}["${title}"] is missing a corresponding premium title`
+            );
         }
     }
 });
@@ -577,6 +594,9 @@ test('resolves wildcards, range templates/markers, templatefx flattening, colorl
                 file: 'modules/eskie-effects-free/assets/Twilight.webm',
                 markers: { loop: { start: 1000, end: 3000 } },
             },
+            'eskie-free.aura.twilight.01.blackgreen': {
+                file: 'modules/eskie-effects-free/assets/Twilight_BG.webm',
+            },
         },
     });
 
@@ -615,7 +635,7 @@ test('resolves wildcards, range templates/markers, templatefx flattening, colorl
 
         // Color keys ALWAYS precede _markers on static variant nodes
         const auraKeys = Object.keys(aaDb.static.aura.eskie_twilight_aura['01']);
-        assert.deepEqual(auraKeys, ['blue', '_markers']);
+        assert.deepEqual(auraKeys, ['blue', 'blackgreen', '_markers']);
         assert.equal(aaDb.static.aura.eskie_twilight_aura['01'][auraKeys[0]][0], 'modules/eskie-effects-free/assets/Twilight.webm');
 
         // Missing entry did not create an empty menuType or animation node
@@ -630,6 +650,7 @@ test('resolves wildcards, range templates/markers, templatefx flattening, colorl
         assert.equal(aaI18n.variants.medium, 'Medium');
         assert.equal(aaI18n.colors.blue, 'Blue');
         assert.equal(aaI18n.colors.lightpurple, 'Light Purple');
+        assert.equal(aaI18n.colors.blackgreen, 'Black Green');
     } finally {
         env.restore();
     }

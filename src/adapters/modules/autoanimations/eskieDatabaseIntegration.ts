@@ -54,16 +54,28 @@ const TIER_MODULES: Record<EskieAssetTier, { moduleId: string; dbNamespace: stri
 };
 
 const KNOWN_COLOR_LABELS: Readonly<Record<string, string>> = {
+    blackgreen: 'Black Green',
+    bluepurple: 'Blue Purple',
+    bluewhite: 'Blue White',
     blueyellow: 'Blue Yellow',
+    bronze: 'Bronze',
     colorless: 'Colorless',
     darkpurple: 'Dark Purple',
     gold: 'Gold',
+    greenblack: 'Green Black',
+    greenpink: 'Green Pink',
     iron: 'Iron',
     lightpurple: 'Light Purple',
     orangeyellow: 'Orange Yellow',
     purpleblack: 'Purple Black',
+    purpleyellow: 'Purple Yellow',
     redblack: 'Red Black',
+    redorange: 'Red Orange',
+    redyellow: 'Red Yellow',
+    rose_gold: 'Rose Gold',
+    silver: 'Silver',
     tan: 'Tan',
+    whiteyellow: 'White Yellow',
     yellowwhite: 'Yellow White',
 };
 
@@ -290,7 +302,7 @@ function resolveEntryColors(
 
         const colorKeys = getSubPaths(parentPath);
         for (const colorKey of colorKeys) {
-            if (!isSafeObjectKey(colorKey)) continue;
+            if (!isSafeObjectKey(colorKey) || colorKey.startsWith('_')) continue;
             const concretePath = `${parentPath}.${colorKey}${suffix}`;
             if (!Sequencer.Database.entryExists(concretePath)) continue;
             const extracted = extractSequencerEntry(concretePath, isRangeSection);
@@ -304,7 +316,7 @@ function resolveEntryColors(
     const childKeys = getSubPaths(assetPath);
     if (childKeys.length > 0) {
         for (const colorKey of childKeys) {
-            if (!isSafeObjectKey(colorKey)) continue;
+            if (!isSafeObjectKey(colorKey) || colorKey.startsWith('_')) continue;
             const concretePath = `${assetPath}.${colorKey}`;
             if (!Sequencer.Database.entryExists(concretePath)) continue;
             const extracted = extractSequencerEntry(concretePath, isRangeSection);

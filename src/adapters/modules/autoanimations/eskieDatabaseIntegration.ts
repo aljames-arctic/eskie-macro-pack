@@ -78,6 +78,7 @@ export interface EskieAaRegistrationResult {
     registered: number;
     skippedByVersion: number;
     skippedMissing: number;
+    skippedByPremium: number;
     pendingNamespaces: string[];
     refreshed: boolean;
     warning?: string;
@@ -385,14 +386,36 @@ function parseCategory(category: string): { section: EskieAaDbSection; menuType:
 }
 
 /**
- * Returns the ordered list of active Eskie Effects tiers (`free` before `premium`
- * so premium entries and colors layer cleanly over free entries when both are active).
+ * Returns the active Eskie Effects tiers (`premium` prioritized ahead of `free`).
  */
 function getActiveEskieTiers(): EskieAssetTier[] {
     const tiers: EskieAssetTier[] = [];
-    if (game.modules.get(TIER_MODULES.free.moduleId)?.active) tiers.push('free');
     if (game.modules.get(TIER_MODULES.premium.moduleId)?.active) tiers.push('premium');
+    if (game.modules.get(TIER_MODULES.free.moduleId)?.active) tiers.push('free');
     return tiers;
+}
+
+/**
+ * Options controlling how a tier table is applied when both premium and free
+ * Eskie Effects modules are active simultaneously.
+ */
+interface TierApplyOptions {
+    /** Records `${section}.${menuType}.${animKey}` for every title registered by this pass. */
+    recordRegisteredTitles?: Set<string>;
+    /** Records `${section}.${menuType}.${animKey}.${variantKey}` for every variant registered by this pass. */
+    recordRegisteredVariants?: Set<string>;
+    /**
+     * When applying the `free` table alongside an active `premium` module, provides the
+     * installed premium version and keys already handled by premium so free only acts as
+     * a fallback for versions newer than premium (`minVersion > premiumVersion`) or titles
+     * that premium did not register.
+     */
+    premiumContext?: {
+        version: string;
+        pending: boolean;
+        registeredTitles: ReadonlySet<string>;
+        registeredVariants: ReadonlySet<string>;
+    };
 }
 
 /**
@@ -401,11 +424,14 @@ function getActiveEskieTiers(): EskieAssetTier[] {
 function applyTierTable(
     aaDatabase: Record<string, any>,
     table: EskieMenuUpdateMap,
-    installedVersion: string
-): { registered: number; skippedByVersion: number; skippedMissing: number } {
+    installedVersion: string,
+    options: TierApplyOptions = {}
+): { registered: number; skippedByVersion: number; skippedMissing: number; skippedByPremium: number } {
     let registered = 0;
     let skippedByVersion = 0;
     let skippedMissing = 0;
+    let skippedByPremium = 0;
+    const { recordRegisteredTitles, recordRegisteredVariants, premiumContext } = options;
 
     for (const [category, titleMap] of Object.entries(table)) {
         if (!titleMap) continue;
@@ -420,6 +446,7 @@ function applyTierTable(
 
         for (const [title, assetEntries] of Object.entries(titleMap)) {
             const animKey = toAaKey(title, 'eskie');
+            const titleId = `${section}.${menuType}.${animKey}`;
             let animInserted = false;
 
             for (const [assetPath, spec] of Object.entries(assetEntries)) {
@@ -429,6 +456,23 @@ function applyTierTable(
                     continue;
                 }
 
+                const variantKey = toAaKey(spec.variant);
+                if (!isSafeObjectKey(animKey) || !isSafeObjectKey(variantKey)) continue;
+                const variantId = `${titleId}.${variantKey}`;
+
+                if (premiumContext) {
+                    const isCoveredByPremiumVersion = !spec.minVersion
+                        || !foundryPlatform.isNewerVersion(spec.minVersion, premiumContext.version);
+                    if (premiumContext.registeredVariants.has(variantId)) {
+                        skippedByPremium++;
+                        continue;
+                    }
+                    if (isCoveredByPremiumVersion && (premiumContext.pending || premiumContext.registeredTitles.has(titleId))) {
+                        skippedByPremium++;
+                        continue;
+                    }
+                }
+
                 const colorMap = resolveEntryColors(assetPath, spec, isRangeSection);
                 if (colorMap.size === 0) {
                     skippedMissing++;
@@ -436,8 +480,6 @@ function applyTierTable(
                     continue;
                 }
 
-                const variantKey = toAaKey(spec.variant);
-                if (!isSafeObjectKey(animKey) || !isSafeObjectKey(variantKey)) continue;
                 aaDatabase[section] ??= {};
                 aaDatabase[section][menuType] ??= {};
                 aaDatabase[section][menuType][animKey] ??= {};
@@ -454,6 +496,8 @@ function applyTierTable(
                 ensureAaTranslation('animations', animKey, title);
                 ensureAaTranslation('variants', variantKey, spec.variant);
 
+                recordRegisteredTitles?.add(titleId);
+                recordRegisteredVariants?.add(variantId);
                 animInserted = true;
                 registered++;
             }
@@ -464,7 +508,7 @@ function applyTierTable(
         }
     }
 
-    return { registered, skippedByVersion, skippedMissing };
+    return { registered, skippedByVersion, skippedMissing, skippedByPremium };
 }
 
 /**
@@ -491,6 +535,7 @@ export function registerEskieAssetsInAutoAnimations(
         registered: 0,
         skippedByVersion: 0,
         skippedMissing: 0,
+        skippedByPremium: 0,
         pendingNamespaces: [],
         refreshed: false,
     };
@@ -536,19 +581,40 @@ export function registerEskieAssetsInAutoAnimations(
         return result;
     }
 
+    const premiumTitles = new Set<string>();
+    const premiumVariants = new Set<string>();
+    const isPremiumActive = activeTiers.includes('premium');
+    const premiumVersion = game.modules.get(TIER_MODULES.premium.moduleId)?.version ?? '0.0.0';
+    let premiumPending = false;
+
     for (const tier of activeTiers) {
         const { moduleId, dbNamespace } = TIER_MODULES[tier];
         if (!Sequencer.Database.entryExists(dbNamespace)) {
             result.pendingNamespaces.push(dbNamespace);
+            if (tier === 'premium') premiumPending = true;
             log.debug(`EMP + AA | Sequencer namespace "${dbNamespace}" not yet registered; awaiting registerSequencerDatabaseEntries.`);
             continue;
         }
 
         const installedVersion = game.modules.get(moduleId)?.version ?? '0.0.0';
-        const tierStats = applyTierTable(cachedAaDatabase, tables[tier], installedVersion);
+        const tierOptions: TierApplyOptions = tier === 'premium'
+            ? { recordRegisteredTitles: premiumTitles, recordRegisteredVariants: premiumVariants }
+            : isPremiumActive
+                ? {
+                    premiumContext: {
+                        version: premiumVersion,
+                        pending: premiumPending,
+                        registeredTitles: premiumTitles,
+                        registeredVariants: premiumVariants,
+                    },
+                }
+                : {};
+
+        const tierStats = applyTierTable(cachedAaDatabase, tables[tier], installedVersion, tierOptions);
         result.registered += tierStats.registered;
         result.skippedByVersion += tierStats.skippedByVersion;
         result.skippedMissing += tierStats.skippedMissing;
+        result.skippedByPremium += tierStats.skippedByPremium;
     }
 
     if (result.registered > 0) {

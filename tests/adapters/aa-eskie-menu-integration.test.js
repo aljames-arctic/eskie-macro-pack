@@ -321,12 +321,27 @@ test('free-only users load only the free table, respect minVersion, and skip pre
     }
 });
 
-test('premium users load premium table with minVersion gating and layer over free when both are active', () => {
+test('when both modules are active, uses premium for <= premiumVersion without clashes and falls back to free for newer or missing entries', () => {
     const customTables = {
         free: {
             'static.fire': {
                 'Eskie: Fire': {
                     'eskie-free.fire.01': { variant: '01', minVersion: '1.1.0' },
+                },
+            },
+            'melee.generic': {
+                'Eskie: Slice': {
+                    'eskie-free.slice.01.white': { variant: 'Legacy Free Variant', minVersion: '1.1.0' },
+                },
+            },
+            'static.generic': {
+                'Eskie: Air': {
+                    'eskie-free.air.01': { variant: '01', minVersion: '1.13.0' },
+                },
+            },
+            'static.aura': {
+                'Eskie: Fire Aura': {
+                    'eskie-free.aura.fire.01:': { variant: '01', minVersion: '1.1.0' },
                 },
             },
         },
@@ -342,6 +357,21 @@ test('premium users load premium table with minVersion gating and layer over fre
                     'eskie.fire.future.01': { variant: '01', minVersion: '2.0.0' },
                 },
             },
+            'melee.generic': {
+                'Eskie: Slice': {
+                    'eskie.slice.01.white': { variant: 'White', minVersion: '1.1.0' },
+                },
+            },
+            'static.generic': {
+                'Eskie: Air': {
+                    'eskie.air.01': { variant: '01', minVersion: '1.13.0' },
+                },
+            },
+            'static.aura': {
+                'Eskie: Fire Aura': {
+                    'eskie.aura.fire.01': { variant: '01', minVersion: '1.1.0' },
+                },
+            },
         },
     };
 
@@ -352,11 +382,19 @@ test('premium users load premium table with minVersion gating and layer over fre
             { id: 'eskie-effects', active: true, version: '1.8.0' },
         ],
         sequencerEntries: {
-            'eskie-free.fire.01.orange': { file: 'modules/eskie-effects-free/assets/Fire_01_Orange.webm' },
+            // Free has a stale color ("stale_free_color") and mismatched variant that must NOT leak into premium
+            'eskie-free.fire.01.stale_free_color': { file: 'modules/eskie-effects-free/assets/Fire_Stale.webm' },
+            'eskie-free.slice.01.white.blue': { file: 'modules/eskie-effects-free/assets/Slice_Free.webm' },
+            // Free v1.13.0 asset newer than premium v1.8.0 -> should fall back to free
+            'eskie-free.air.01.white': { file: 'modules/eskie-effects-free/assets/Air_Free.webm' },
+            // Free fallback when premium path is absent from Sequencer DB
+            'eskie-free.aura.fire.01:.orange': { file: 'modules/eskie-effects-free/assets/Aura_Fire_Free.webm' },
+            // Premium assets
             'eskie.fire.01.orange': { file: 'modules/eskie-effects/assets/Fire_01_Orange.webm' },
             'eskie.fire.01.blue': { file: 'modules/eskie-effects/assets/Fire_01_Blue.webm' },
             'eskie.fire.fire_dragon.01.red': { file: 'modules/eskie-effects/assets/FireDragon_Red.webm' },
             'eskie.fire.future.01.gold': { file: 'modules/eskie-effects/assets/Future_Gold.webm' },
+            'eskie.slice.01.white.colorless': { file: 'modules/eskie-effects/assets/Slice_Premium.webm' },
         },
     });
 
@@ -364,23 +402,103 @@ test('premium users load premium table with minVersion gating and layer over fre
         const aaDb = createEmptyAaDb();
         const res = registerEskieAssetsInAutoAnimations(aaDb, customTables);
 
-        assert.equal(res.registered, 3); // 1 free + 2 premium
-        assert.equal(res.skippedByVersion, 1); // v2.0.0 skipped
+        // 3 premium (Fire, Fire Dragon, Slice) + 2 free fallbacks (Air v1.13.0 > 1.8.0, Fire Aura missing in premium)
+        assert.equal(res.registered, 5);
+        assert.equal(res.skippedByPremium, 2); // Free Fire and Free Slice skipped cleanly
+        assert.equal(res.skippedByVersion, 2); // Premium Air v1.13.0 & Future Flame v2.0.0 skipped
+        assert.equal(res.skippedMissing, 1); // Premium Fire Aura missing -> fell back to free
         assert.equal(res.refreshed, true);
 
-        // Premium overlays free with premium orange + additional blue color
+        // Premium Fire used exclusively — stale free color does NOT leak in
+        assert.deepEqual(Object.keys(aaDb.static.fire.eskie_fire['01']), ['orange', 'blue']);
         assert.deepEqual(aaDb.static.fire.eskie_fire['01'].orange, [
             'modules/eskie-effects/assets/Fire_01_Orange.webm',
         ]);
-        assert.deepEqual(aaDb.static.fire.eskie_fire['01'].blue, [
-            'modules/eskie-effects/assets/Fire_01_Blue.webm',
+
+        // Premium Slice used exclusively — mismatched free variant does NOT create a duplicate
+        assert.deepEqual(Object.keys(aaDb.melee.generic.eskie_slice), ['white']);
+        assert.deepEqual(aaDb.melee.generic.eskie_slice.white.colorless, [
+            'modules/eskie-effects/assets/Slice_Premium.webm',
         ]);
-        // Premium-only asset <= 1.8.0 registered
+
+        // Newer free asset (1.13.0 > premium 1.8.0) falls back cleanly to free
+        assert.deepEqual(aaDb.static.generic.eskie_air['01'].white, [
+            'modules/eskie-effects-free/assets/Air_Free.webm',
+        ]);
+
+        // Missing-in-premium asset falls back cleanly to free
+        assert.deepEqual(aaDb.static.aura.eskie_fire_aura['01'].orange, [
+            'modules/eskie-effects-free/assets/Aura_Fire_Free.webm',
+        ]);
+
+        // Premium-only asset <= 1.8.0 registered; > 1.8.0 skipped
         assert.deepEqual(aaDb.static.fire.eskie_fire_dragon['01'].red, [
             'modules/eskie-effects/assets/FireDragon_Red.webm',
         ]);
-        // Premium-only asset > 1.8.0 skipped
         assert.equal(aaDb.static.fire.eskie_future_flame, undefined);
+    } finally {
+        env.restore();
+    }
+});
+
+test('does not leak free entries <= premiumVersion while premium Sequencer namespace is still pending', () => {
+    const customTables = {
+        free: {
+            'static.fire': {
+                'Eskie: Fire': {
+                    'eskie-free.fire.01': { variant: '01', minVersion: '1.1.0' },
+                },
+            },
+            'static.generic': {
+                'Eskie: Air': {
+                    'eskie-free.air.01': { variant: '01', minVersion: '1.13.0' },
+                },
+            },
+        },
+        premium: {
+            'static.fire': {
+                'Eskie: Fire': {
+                    'eskie.fire.01': { variant: '01', minVersion: '1.1.0' },
+                },
+            },
+        },
+    };
+
+    const env = setupTestEnv({
+        modules: [
+            { id: 'autoanimations', active: true, version: '8.0.8' },
+            { id: 'eskie-effects-free', active: true, version: '1.13.0' },
+            { id: 'eskie-effects', active: true, version: '1.12.0' },
+        ],
+        sequencerEntries: {
+            // Only eskie-free registered so far; eskie (premium) is still pending
+            'eskie-free.fire.01.stale_free_color': { file: 'modules/eskie-effects-free/assets/Fire_Free.webm' },
+            'eskie-free.air.01.white': { file: 'modules/eskie-effects-free/assets/Air_Free.webm' },
+        },
+    });
+
+    try {
+        const aaDb = createEmptyAaDb();
+        const first = registerEskieAssetsInAutoAnimations(aaDb, customTables);
+
+        assert.deepEqual(first.pendingNamespaces, ['eskie']);
+        // Only Air (1.13.0 > premium 1.12.0) registers from free; Fire (1.1.0 <= 1.12.0) waits for premium
+        assert.equal(first.registered, 1);
+        assert.equal(first.skippedByPremium, 1);
+        assert.equal(aaDb.static.fire, undefined);
+        assert.deepEqual(aaDb.static.generic.eskie_air['01'].white, [
+            'modules/eskie-effects-free/assets/Air_Free.webm',
+        ]);
+
+        // Premium finishes registering in Sequencer -> populates Fire cleanly with zero stale free colors
+        Sequencer.Database = createSequencerDbMock({
+            'eskie-free.fire.01.stale_free_color': { file: 'modules/eskie-effects-free/assets/Fire_Free.webm' },
+            'eskie-free.air.01.white': { file: 'modules/eskie-effects-free/assets/Air_Free.webm' },
+            'eskie.fire.01.orange': { file: 'modules/eskie-effects/assets/Fire_Premium.webm' },
+        });
+        const late = handleLateEskieDatabaseRegistration('eskie', customTables);
+        assert.ok(late);
+        assert.deepEqual(Object.keys(aaDb.static.fire.eskie_fire['01']), ['orange']);
     } finally {
         env.restore();
     }

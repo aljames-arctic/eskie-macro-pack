@@ -86,7 +86,7 @@ export const ESKIE_FREE_MENU_UPDATES: EskieMenuUpdateMap = {
             'eskie-free.attack.melee.generic.01.slashing.heavy.{{color}}.slow': { variant: 'Heavy (Slow)', minVersion: '1.1.0' },
         },
         'Eskie: Slice': {
-            'eskie-free.slice.01.white': { variant: '01', minVersion: '1.1.0' },
+            'eskie-free.slice.01.white': { variant: 'White', minVersion: '1.1.0' },
         },
     },
 
@@ -162,7 +162,7 @@ export const ESKIE_FREE_MENU_UPDATES: EskieMenuUpdateMap = {
             'eskie-free.twilight.ranged.01': { variant: '01', minVersion: '1.8.0' },
         },
         'Eskie: Vine': {
-            'eskie-free.nature.vine.normal.ranged.01.physical.normal': { variant: '01', minVersion: '1.6.0' },
+            'eskie-free.nature.vine.normal.ranged.01.physical.normal': { variant: 'Normal', minVersion: '1.6.0' },
         },
         'Eskie: Void': {
             'eskie-free.void.ranged.01': { variant: '01', minVersion: '1.9.0' },
@@ -247,10 +247,10 @@ export const ESKIE_FREE_MENU_UPDATES: EskieMenuUpdateMap = {
             'eskie-free.casting.nature.01.side.loop': { variant: 'Side Loop', minVersion: '1.7.0' },
         },
         'Eskie: Physical Casting': {
-            'eskie-free.casting.physical.01.center.one_shot': { variant: 'Center One Shot', minVersion: '1.7.0' },
-            'eskie-free.casting.physical.01.center.loop': { variant: 'Center Loop', minVersion: '1.7.0' },
-            'eskie-free.casting.physical.01.side.one_shot': { variant: 'Side One Shot', minVersion: '1.7.0' },
-            'eskie-free.casting.physical.01.side.loop': { variant: 'Side Loop', minVersion: '1.7.0' },
+            'eskie-free.casting.physical.01.center.one_shot': { variant: '01 Center One Shot', minVersion: '1.7.0' },
+            'eskie-free.casting.physical.01.center.loop': { variant: '01 Center Loop', minVersion: '1.7.0' },
+            'eskie-free.casting.physical.01.side.one_shot': { variant: '01 Side One Shot', minVersion: '1.7.0' },
+            'eskie-free.casting.physical.01.side.loop': { variant: '01 Side Loop', minVersion: '1.7.0' },
         },
     },
 
@@ -464,13 +464,13 @@ export const ESKIE_FREE_MENU_UPDATES: EskieMenuUpdateMap = {
             'eskie-free.objects.rope.token.01.physical': { variant: '01', minVersion: '1.5.0' },
         },
         'Eskie: Slice': {
-            'eskie-free.slice.01.white': { variant: '01', minVersion: '1.1.0' },
+            'eskie-free.slice.01.white': { variant: 'White', minVersion: '1.1.0' },
         },
         'Eskie: Title Bar Filigree': {
             'eskie-free.ui.title_bar.filigree.01': { variant: '01', minVersion: '1.12.0' },
         },
         'Eskie: Token Trail': {
-            'eskie-free.trail.token.generic.01': { variant: 'Generic', minVersion: '1.1.0' },
+            'eskie-free.trail.token.generic.01': { variant: 'Generic 01', minVersion: '1.1.0' },
             'eskie-free.trail.token.swimming.01': { variant: 'Swimming', minVersion: '1.10.0' },
         },
         'Eskie: Touch': {
@@ -570,7 +570,7 @@ export const ESKIE_FREE_MENU_UPDATES: EskieMenuUpdateMap = {
         'Eskie: Constellation': {
             'eskie-free.symbol.constellation.complete.01.balance': { variant: 'Complete', minVersion: '1.8.0' },
             'eskie-free.symbol.constellation.stars_only.balance': { variant: 'Stars Only', minVersion: '1.8.0' },
-            'eskie-free.symbol.constellation.symbol_only.01.balance': { variant: 'Symbol Only', minVersion: '1.8.0' },
+            'eskie-free.symbol.constellation.symbol_only.01.balance': { variant: 'Balance Symbol', minVersion: '1.8.0' },
         },
         'Eskie: Crown Banner': {
             'eskie-free.symbol.banner.crown.01': { variant: '01', minVersion: '1.12.0' },

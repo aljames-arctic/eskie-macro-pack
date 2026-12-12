@@ -36,6 +36,20 @@ export class FoundryV14Adapter extends FoundryV13Adapter {
     }
 
     /**
+     * Converts a desired tile center point into Foundry V14+ TileDocument creation `(x, y)` coordinates.
+     * Foundry V14+ tiles use a centered `(0.5, 0.5)` anchor, so `(x, y)` matches the center directly.
+     *
+     * @override
+     * @param {{ x: number; y: number }} center Desired tile center coordinate in canvas pixels
+     * @param {number} _widthPx Tile width in pixels (unused for centered V14 anchor)
+     * @param {number} _heightPx Tile height in pixels (unused for centered V14 anchor)
+     * @returns {{ x: number; y: number }} TileDocument `(x, y)` origin coordinates
+     */
+    override getTilePlacementOrigin(center: { x: number; y: number }, _widthPx: number, _heightPx: number): { x: number; y: number } {
+        return { x: center.x, y: center.y };
+    }
+
+    /**
      * Calculate bounding box and center for a Tile on Foundry V14+.
      * Evaluates V14 tile anchor configuration (defaulting to centered (0.5, 0.5)).
      * @override

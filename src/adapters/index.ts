@@ -268,6 +268,10 @@ class Adapter {
         return this.foundry.getTileOffset(object, type, scale);
     }
 
+    getTilePlacementOrigin(center: { x: number; y: number }, widthPx: number, heightPx: number): { x: number; y: number } {
+        return this.foundry.getTilePlacementOrigin(center, widthPx, heightPx);
+    }
+
     getTemplatePosition(template: any, config = {}) {
         return this.foundry.getTemplatePosition(template, config);
     }

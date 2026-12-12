@@ -77,6 +77,7 @@ import { hitTheDirt } from './template/hit-the-dirt.js';
 import { hologram } from './token/hologram.js';
 import { iaijutsuStrike } from './token/iaijutsu-strike.js';
 import { incorporeal } from './token/incorporeal/incorporeal.js';
+import { interstellarVoid } from './active-effect/interstellar-void.js';
 import { keeperOfSouls } from './on-target/keeper-of-souls.js';
 import { leap } from './token/leap.js';
 import { levitation } from './active-effect/levitation.js';
@@ -87,6 +88,7 @@ import { maxtacTraumaTeamAV } from './tile/maxtac-trauma-team-av.js';
 import { meteorStrike } from './template/meteor-strike.js';
 import { mirrorImage } from './active-effect/mirror-image.js';
 import { mistyStep } from './token/misty-step.js';
+import { moonlightBridge } from './template/moonlight-bridge.js';
 import { panache } from './target/panache.js';
 import { pathOfTheGrave } from './target/path-of-the-grave.js';
 import { petrified } from './active-effect/petrified.js';
@@ -114,6 +116,7 @@ import { smokeMask } from '../mask/smoke-mask.js';
 import { sneakAttack } from './on-target/sneak-attack.js';
 import { speakWithDead } from './active-effect/speakWithDead.js';
 import { spikeGrowth } from './template/spike-growth.js';
+import { sprayOfStars } from './template/spray-of-stars.js';
 import { starwardSword } from './template/starward-sword.js';
 import { stepOfTheWindJump } from './template/step-of-the-wind-jump.js';
 import { stepOfTheWindMove } from './active-effect/step-of-the-wind.js';
@@ -216,6 +219,7 @@ export const effect = {
     hookAndPull,
     iaijutsuStrike,
     incorporeal,
+    interstellarVoid,
     keeperOfSouls,
     leap,
     levitation,
@@ -226,6 +230,7 @@ export const effect = {
     meteorStrike,
     mirrorImage,
     mistyStep,
+    moonlightBridge,
     panache,
     pathOfTheGrave,
     petrified,
@@ -253,6 +258,7 @@ export const effect = {
     sneakAttack,
     speakWithDead,
     spikeGrowth,
+    sprayOfStars,
     starwardSword,
     stepOfTheWind: {
         jump: stepOfTheWindJump,

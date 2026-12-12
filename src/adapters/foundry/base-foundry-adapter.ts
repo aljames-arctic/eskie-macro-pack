@@ -614,6 +614,22 @@ export class BaseFoundryAdapter {
         throw new Error(`Invalid offset type: ${type}`);
     }
 
+    /**
+     * Converts a desired tile center point and pixel dimensions into TileDocument creation `(x, y)` coordinates.
+     * Foundry V13 tiles use a top-left `(0, 0)` anchor, so `(x, y)` is offset by half width/height.
+     *
+     * @param {{ x: number; y: number }} center Desired tile center coordinate in canvas pixels
+     * @param {number} widthPx Tile width in pixels
+     * @param {number} heightPx Tile height in pixels
+     * @returns {{ x: number; y: number }} TileDocument `(x, y)` origin coordinates
+     */
+    getTilePlacementOrigin(center: { x: number; y: number }, widthPx: number, heightPx: number): { x: number; y: number } {
+        return {
+            x: center.x - (widthPx / 2),
+            y: center.y - (heightPx / 2),
+        };
+    }
+
     /* -------------------------------------------- */
     /*  Template Position Extraction                */
     /* -------------------------------------------- */

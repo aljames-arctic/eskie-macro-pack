@@ -189,13 +189,43 @@ test('ESKIE_AA_MENU_UPDATES tables enforce strict schema, tier namespaces, and A
         }
     }
 
-    // Every free category/title must exist in premium so dual-module installs cleanly supersede free without orphaned titles
+    // Every free category/title must exist in premium so dual-module installs cleanly supersede free without orphaned titles,
+    // and each free asset's minVersion must match its corresponding premium asset's minVersion (except the two 01: aura paths
+    // fixed in premium 1.1.0).
+    const premiumMinVersionByPath = new Map();
+    for (const titleMap of Object.values(ESKIE_PREMIUM_MENU_UPDATES)) {
+        for (const assetMap of Object.values(titleMap)) {
+            for (const [assetPath, spec] of Object.entries(assetMap)) {
+                premiumMinVersionByPath.set(assetPath, spec.minVersion);
+            }
+        }
+    }
+    const colonTypoAuraPaths = new Set([
+        'eskie-free.aura.fire.01:',
+        'eskie-free.aura.water.01:',
+    ]);
+
     for (const [category, titleMap] of Object.entries(ESKIE_FREE_MENU_UPDATES)) {
-        for (const title of Object.keys(titleMap)) {
+        for (const [title, assetMap] of Object.entries(titleMap)) {
             assert.ok(
                 ESKIE_PREMIUM_MENU_UPDATES[category]?.[title],
                 `Free entry ${category}["${title}"] is missing a corresponding premium title`
             );
+            for (const [freePath, freeSpec] of Object.entries(assetMap)) {
+                const premPath = freePath.replace(/^eskie-free\./, 'eskie.').replace(/\.01:$/, '.01');
+                const premMinVersion = premiumMinVersionByPath.get(premPath);
+                assert.ok(premMinVersion, `Free path "${freePath}" has no corresponding premium path "${premPath}"`);
+                if (colonTypoAuraPaths.has(freePath)) {
+                    assert.equal(freeSpec.minVersion, '1.0.0');
+                    assert.equal(premMinVersion, '1.1.0');
+                } else {
+                    assert.equal(
+                        freeSpec.minVersion,
+                        premMinVersion,
+                        `Free "${freePath}" minVersion (${freeSpec.minVersion}) must match premium "${premPath}" (${premMinVersion})`
+                    );
+                }
+            }
         }
     }
 });

@@ -306,10 +306,10 @@ test('tokensOfTheDeparted.create places token directly when location is provided
 test('tokensOfTheDeparted is registered in autorec', () => {
     const aaMenu = adapter.autorec.aa.menu;
     const ontokenEntries = aaMenu.ontoken;
-    const entry = ontokenEntries.find(e => e.label === 'Tokens of the Departed');
+    const entry = ontokenEntries.find(e => e.label === 'Tokens of the Departed (Summon)');
 
-    assert.ok(entry, 'tokensOfTheDeparted must be registered in AA menu');
-    assert.equal(entry.metaData.version, '0.0.5');
+    assert.ok(entry, 'tokensOfTheDeparted summon must be registered under a distinct label in AA menu');
+    assert.equal(entry.metaData.version, '0.0.6');
     assert.ok(entry.macro.args.includes('eskie.summon.tokensOfTheDeparted'), 'Macro args must contain unquoted eskie.summon.tokensOfTheDeparted');
 });
 

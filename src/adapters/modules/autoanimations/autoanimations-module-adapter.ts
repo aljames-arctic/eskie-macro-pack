@@ -22,6 +22,19 @@ import {
 
 const foundryPlatform = new BaseFoundryAdapter();
 
+export const AA_ACTION_MENUS = ['melee', 'range', 'ontoken', 'templatefx', 'aura', 'preset'] as const;
+export const AA_ALL_MENUS = [...AA_ACTION_MENUS, 'aefx'] as const;
+
+/**
+ * Normalizes an Automated Animations autorec label the same way AA matches names
+ * (case-insensitive and whitespace-insensitive).
+ * @param {string} label Raw autorec label
+ * @returns {string} Canonical comparison key
+ */
+export function normalizeAutorecLabel(label: string | null | undefined): string {
+    return String(label ?? '').trim().toLowerCase().replace(/\s+/g, '');
+}
+
 export const EMP_AA_Menu = {
     melee: [],
     range: [],
@@ -202,7 +215,22 @@ export class AutoanimationsModuleAdapter extends BaseModuleAdapter {
         const stdTrigger = this.standardizeTrigger(trigger);
         const entry = this.createAutorecEntry(key, stdTrigger, animation, config, version, fallback);
         if (entry) {
-            const existingIdx = this.menu[stdTrigger].findIndex((e: any) => e.label === entry.label);
+            const normalizedLabel = normalizeAutorecLabel(entry.label);
+            const targetMenus = stdTrigger === 'aefx' ? ['aefx'] : [...AA_ACTION_MENUS];
+
+            // Prevent duplicate Global Autorec labels across colliding menus (case- & space-insensitive)
+            for (const menuKey of targetMenus) {
+                if (menuKey === stdTrigger) continue;
+                const otherList = this.menu[menuKey];
+                if (!Array.isArray(otherList)) continue;
+                const crossIdx = otherList.findIndex((e: any) => normalizeAutorecLabel(e.label) === normalizedLabel);
+                if (crossIdx >= 0) {
+                    log.warn(`EMP + AA | Duplicate Global Autorec label "${entry.label}" detected across "${menuKey}" and "${stdTrigger}". Replacing earlier "${menuKey}" entry to avoid Automated Animations collisions.`);
+                    otherList.splice(crossIdx, 1);
+                }
+            }
+
+            const existingIdx = this.menu[stdTrigger].findIndex((e: any) => normalizeAutorecLabel(e.label) === normalizedLabel);
             if (existingIdx >= 0) {
                 this.menu[stdTrigger][existingIdx] = entry;
             } else {

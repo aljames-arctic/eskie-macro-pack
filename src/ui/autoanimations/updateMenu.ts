@@ -1,5 +1,10 @@
 import { MODULE_ID } from "../../lib/constants.js";
-import { EMP_AA_Menu } from "../../adapters/modules/autoanimations/autoanimations-module-adapter.js";
+import {
+    EMP_AA_Menu,
+    AA_ACTION_MENUS,
+    AA_ALL_MENUS,
+    normalizeAutorecLabel,
+} from "../../adapters/modules/autoanimations/autoanimations-module-adapter.js";
 import { log } from '../../lib/logger.js';
 import { BaseFoundryAdapter } from '../../adapters/foundry/index.js';
 
@@ -8,9 +13,11 @@ const foundryPlatform = new BaseFoundryAdapter();
 export async function generateAutorecUpdate(autorec: any, excludedIds: any = new Set()) {
     log.group("Autorecognition Menu Check", 'debug');
     let settings: Record<string, any[]> = {};
-    const menuKeys = ["melee", "range", "ontoken", "templatefx", "preset", "aura", "aefx"];
+    const menuKeys = [...AA_ALL_MENUS];
+    const actionMenuSet = new Set<string>(AA_ACTION_MENUS);
     for (const key of menuKeys) {
-        settings[key] = [...new Map((await (game.settings as any).get("autoanimations", `aaAutorec-${key}`)).map((v: any) => [v.id, v])).values()];
+        const rawEntries = (await (game.settings as any).get("autoanimations", `aaAutorec-${key}`)) ?? [];
+        settings[key] = [...new Map(rawEntries.map((v: any) => [v.id, v])).values()];
     }
 
     let updatedEntries: Record<string, any[]> = { melee: [], range: [], ontoken: [], templatefx: [], aura: [], preset: [], aefx: [] };
@@ -19,20 +26,54 @@ export async function generateAutorecUpdate(autorec: any, excludedIds: any = new
     let same: Record<string, any[]> = { melee: [], range: [], ontoken: [], templatefx: [], aura: [], preset: [], aefx: [] };
     let customNew: Record<string, any[]> = { melee: [], range: [], ontoken: [], templatefx: [], aura: [], preset: [], aefx: [] };
 
-    // 1st Loop - Check incoming animations against existing settings
+    const findExistingEntry = (menuKey: string, normalizedLabel: string): { entry: any; menuKey: string } | null => {
+        const sameMenuMatch = settings[menuKey]?.find((e: any) => normalizeAutorecLabel(e.label) === normalizedLabel);
+        if (sameMenuMatch) return { entry: sameMenuMatch, menuKey };
+
+        if (actionMenuSet.has(menuKey)) {
+            for (const otherKey of AA_ACTION_MENUS) {
+                if (otherKey === menuKey) continue;
+                const crossMatch = settings[otherKey]?.find((e: any) => normalizeAutorecLabel(e.label) === normalizedLabel);
+                if (crossMatch) return { entry: crossMatch, menuKey: otherKey };
+            }
+        }
+        return null;
+    };
+
+    const incomingActionLabels = new Set<string>();
+    const migratedExistingIds = new Set<string>();
+
+    // 1st Loop - Check incoming animations against existing settings (including cross-tab action menu checks)
     for (const key of menuKeys) {
         if (!autorec[key] || !Array.isArray(autorec[key])) continue;
         autorec[key].forEach((newEntry: any) => {
-            const existingEntry = settings[key]?.find((e: any) => e.label === newEntry.label);
-            if (existingEntry) {
+            const normalizedLabel = normalizeAutorecLabel(newEntry.label);
+            if (!normalizedLabel) return;
+
+            if (actionMenuSet.has(key)) {
+                if (incomingActionLabels.has(normalizedLabel)) {
+                    log.warn(`EMP + AA | Skipping duplicate incoming action-menu autorec "${newEntry.label}" in "${key}".`);
+                    return;
+                }
+                incomingActionLabels.add(normalizedLabel);
+            }
+
+            const match = findExistingEntry(key, normalizedLabel);
+            if (match) {
+                const { entry: existingEntry, menuKey: existingMenuKey } = match;
                 if (existingEntry.metaData?.name === "Eskie Macro Pack") {
-                    if (foundryPlatform.isNewerVersion(newEntry.metaData.version, existingEntry.metaData.version ?? "0.0.0")) {
+                    const isCrossMenuMigration = existingMenuKey !== key;
+                    if (isCrossMenuMigration || foundryPlatform.isNewerVersion(newEntry.metaData.version, existingEntry.metaData.version ?? "0.0.0")) {
                         updatedEntries[key].push(newEntry);
+                        if (isCrossMenuMigration) {
+                            migratedExistingIds.add(existingEntry.id);
+                        }
                     } else {
                         same[key].push(existingEntry);
                     }
                 } else {
-                    custom[key].push(existingEntry); // This is a conflict
+                    // Conflict with a user or third-party entry (in same tab or another action tab)
+                    custom[existingMenuKey].push(existingEntry);
                 }
             } else {
                 missingEntries[key].push(newEntry);
@@ -44,17 +85,20 @@ export async function generateAutorecUpdate(autorec: any, excludedIds: any = new
     for (const key of menuKeys) {
         if (!settings[key] || !Array.isArray(settings[key])) continue;
         settings[key].forEach((existingEntry: any) => {
+            if (migratedExistingIds.has(existingEntry.id)) return;
+
             const isConflict = custom[key].some((e: any) => e.id === existingEntry.id);
             if (isConflict) return;
 
             const isSame = same[key].some((e: any) => e.id === existingEntry.id);
             if (isSame) return;
 
-            const isInNew = autorec[key]?.some((e: any) => e.label === existingEntry.label);
-            if (isInNew) return; 
+            const normalizedLabel = normalizeAutorecLabel(existingEntry.label);
+            const isInNew = autorec[key]?.some((e: any) => normalizeAutorecLabel(e.label) === normalizedLabel);
+            if (isInNew) return;
 
             if (existingEntry.metaData?.name !== "Eskie Macro Pack") {
-                 customNew[key].push(existingEntry);
+                customNew[key].push(existingEntry);
             }
         });
     }
@@ -65,7 +109,7 @@ export async function generateAutorecUpdate(autorec: any, excludedIds: any = new
     log.debug("The following effects cannot be added or updated, due to a name conflict with an effect from another source. They will be IGNORED.", custom);
     log.debug("The following custom effects will be preserved.", customNew);
     log.groupEnd();
-    
+
     // Create structured lists for the dialog
     const formatEntry = (e: any) => ({ id: e.id, label: e.label, menu: e.menu || "preset" });
     const missingEntriesList = Object.values(missingEntries).flat().map(formatEntry).sort((a: any, b: any) => a.label.localeCompare(b.label));
@@ -77,6 +121,9 @@ export async function generateAutorecUpdate(autorec: any, excludedIds: any = new
     const customSections = groupAAEntriesBySection(custom);
 
     // Construct the new settings that will be saved (filtering out excluded missing entries)
+    // Deduplicate EMP entries by normalized label across all action menus and within aefx
+    const seenActionEmpLabels = new Set<string>();
+    const seenAefxEmpLabels = new Set<string>();
     let newSettings: Record<string, any> = {};
     for (const key of menuKeys) {
         const missingForCategory = (missingEntries[key] ?? []).filter((e: any) => !excludedIds.has(e.id));
@@ -87,13 +134,13 @@ export async function generateAutorecUpdate(autorec: any, excludedIds: any = new
             ...(same[key] ?? []),
             ...(customNew[key] ?? []),
         ];
-        // Deduplicate EMP entries by label to eliminate any legacy duplicates
-        const seenEmpLabels = new Set();
+        const seenLabels = actionMenuSet.has(key) ? seenActionEmpLabels : seenAefxEmpLabels;
         const deduplicatedEntries: any[] = [];
         for (const entry of newEntriesForKey) {
             if (entry.metaData?.name === "Eskie Macro Pack") {
-                if (seenEmpLabels.has(entry.label)) continue;
-                seenEmpLabels.add(entry.label);
+                const normalizedLabel = normalizeAutorecLabel(entry.label);
+                if (seenLabels.has(normalizedLabel)) continue;
+                seenLabels.add(normalizedLabel);
             }
             deduplicatedEntries.push(entry);
         }

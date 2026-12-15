@@ -174,13 +174,13 @@ test('Batch 2B: fireBlast migrates source recoil and target knockback to .motion
     }
 });
 
-test('Batch 2B: armsOfHadar pushes and recovers each target via .motion() with tracking shudder overlay and zero opacity(0)', async () => {
+test('Batch 2B: armsOfHadar v1 pushes and recovers each target via .motion() with tracking shudder overlay and zero opacity(0)', async () => {
     const rec = installRecordingSequence();
     try {
         const caster = makeToken('aohCaster', 200, 200);
         const t1 = makeToken('aohT1', 300, 200);
         const t2 = makeToken('aohT2', 100, 300);
-        const seq = await armsOfHadar.create(caster, { targets: [t1, t2] });
+        const seq = await armsOfHadar.create(caster, { version: 1, targets: [t1, t2] });
         assert.ok(seq);
 
         // Execute the thenDo block to capture per-target sequences

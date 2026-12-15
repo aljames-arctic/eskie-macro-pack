@@ -151,11 +151,12 @@ test('Batch S2 standalone: fire-blast.js uses source recoil + target knockback .
     assert.equal(motions[1].initArgs[0], res.targets[0]);
 });
 
-test('Batch S2 standalone: arms-of-hadar.js uses per-target .motion() knockback+return and tracking shudder overlay inside thenDo', async () => {
+test('Batch S2 standalone: arms-of-hadar.js v1 uses per-target .motion() knockback+return and tracking shudder overlay inside thenDo', async () => {
     const t1 = makeToken('t1', 300, 100);
     const t2 = makeToken('t2', 100, 300);
     const res = await runStandaloneMacro('arms-of-hadar.js', {
         targets: [t1, t2],
+        dialogResult: 'v1',
         runThenDo: true,
     });
 

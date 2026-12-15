@@ -43,6 +43,7 @@ import { dreadLord } from './token/dreadLord.js';
 import { dreadLordAttack } from './target/dreadLordAttack.js';
 import { dreadLordFear } from './target/dreadLordFear.js';
 import { drunk } from './active-effect/drunk.js';
+import { eldritchBlast } from './target/eldritch-blast.js';
 import { elegantManeuver } from './token/elegant-maneuvers.js';
 import { emote } from './emote/index.js';
 import { enlargeReduce } from './active-effect/enlarge-reduce.js';
@@ -51,6 +52,7 @@ import { entangled } from './active-effect/entangled.js';
 import { eyesOfNight } from './target/eyesOfNight.js';
 import { faerieFire } from './template/faerie-fire.js';
 import { farStep } from './token/far-step.js';
+import { feyStep } from './template/fey-step.js';
 import { fightingSpirit } from './active-effect/fighting-spirit.js';
 import { finalShot } from './target/final-shot.js';
 import { fingerOfDeath } from './target/fingerOfDeath.js';
@@ -64,6 +66,8 @@ import { gate } from './template/gate.js';
 import { ghostWalk } from './token/ghost-walk.js';
 import { goodberry } from './token/goodberry.js';
 import { grapple } from './on-target/grapple.js';
+import { gravityFissure } from './template/gravity-fissure.js';
+import { gravitySinkhole } from './template/gravity-sinkhole.js';
 import { grease } from './template/grease.js';
 import { guidance } from './target/guidance.js';
 import { guidingBolt } from './target/guiding-bolt.js';
@@ -71,6 +75,7 @@ import { hacking } from './token/hacking.js';
 import { haloOfSpores } from './aura/halo-of-spores.js';
 import { hookAndPull } from './token/hook-and-pull.js';
 import { healingWord } from './on-target/healing-word.js';
+import { hellishRebuke } from './target/hellish-rebuke.js';
 import { hex } from './on-target/hex/index.js';
 import { hide } from './active-effect/hide.js';
 import { hitTheDirt } from './template/hit-the-dirt.js';
@@ -97,6 +102,7 @@ import { possession } from './token/possession/possession.js';
 import { psychicTeleportation } from './template/psychic-teleportation.js';
 import { rage } from './active-effect/rage/index.js';
 import { rapidStrike } from './on-target/rapid-strike.js';
+import { ravenousVoid } from './template/ravenous-void.js';
 import { revivify } from './target/revivify.js';
 import { ricochetShot } from './target/ricochet-shot.js';
 import { romanCandle } from './target/roman-candle.js';
@@ -183,6 +189,7 @@ export const effect = {
     dreadLordAttack,
     dreadLordFear,
     drunk,
+    eldritchBlast,
     elegantManeuver,
     elegantManeuvers: elegantManeuver,
     emote,
@@ -193,6 +200,7 @@ export const effect = {
     eyesOfTheGrave: detect.eyesOfTheGrave,
     faerieFire,
     farStep,
+    feyStep,
     fightingSpirit,
     finalShot,
     fingerOfDeath,
@@ -207,12 +215,15 @@ export const effect = {
     ghostWalk,
     goodberry,
     grapple,
+    gravityFissure,
+    gravitySinkhole,
     grease,
     guidance,
     guidingBolt,
     hacking,
     haloOfSpores,
     healingWord,
+    hellishRebuke,
     hex,
     hide,
     hitTheDirt,
@@ -239,6 +250,7 @@ export const effect = {
     psychicTeleportation,
     rage,
     rapidStrike,
+    ravenousVoid,
     rayOfSickness,
     revivify,
     ricochetShot,

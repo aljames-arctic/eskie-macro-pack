@@ -316,6 +316,10 @@ class Adapter {
         return this.foundry.getCenterPoint(point);
     }
 
+    getGridCellCenter(point: { x: number; y: number }): { x: number; y: number } {
+        return this.foundry.getGridCellCenter(point);
+    }
+
     getTokenDimensions(token: Token) {
         return this.foundry.getTokenDimensions(token);
     }

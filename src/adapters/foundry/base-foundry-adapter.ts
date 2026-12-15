@@ -1082,6 +1082,28 @@ export class BaseFoundryAdapter {
     }
 
     /**
+     * Resolves the center coordinate of the grid cell containing a canvas point,
+     * supporting both square and hex grids in Foundry v13+ with a square-grid fallback.
+     * @param {{ x: number, y: number }} point Canvas point in pixels
+     * @returns {{ x: number, y: number }} Center of the containing grid space
+     */
+    getGridCellCenter(point: { x: number; y: number }): { x: number; y: number } {
+        if (!point) return { x: 0, y: 0 };
+        const grid = (canvas as any)?.grid;
+        if (grid?.getOffset && grid?.getCenterPoint) {
+            return grid.getCenterPoint(grid.getOffset(point));
+        }
+        if (grid?.getCenterPoint) {
+            return grid.getCenterPoint(point);
+        }
+        const gridSize = this.getGridSize();
+        return {
+            x: Math.floor(point.x / gridSize) * gridSize + (gridSize / 2),
+            y: Math.floor(point.y / gridSize) * gridSize + (gridSize / 2),
+        };
+    }
+
+    /**
      * Extracts normalized pixel dimensions, grid unit spans, and pixel radius for a token placeable.
      * @param {Token} token Target token placeable
      * @returns {{ widthPx: number, heightPx: number, widthUnits: number, heightUnits: number, radiusPx: number }}

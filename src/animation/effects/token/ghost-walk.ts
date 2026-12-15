@@ -186,6 +186,6 @@ export const ghostWalk: AnimationEffectModule<GhostWalkConfig> = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('ghostWalk', 'token', 'eskie.effect.ghostWalk', DEFAULT_CONFIG, '0.0.2', 'Ghost Walk');
-adapter.autorec.register('ghostWalk', 'effect', 'eskie.effect.ghostWalk', DEFAULT_CONFIG, '0.0.2', 'Ghost Walk');
+adapter.autorec.register('ghostWalk', 'token', 'eskie.effect.ghostWalk', DEFAULT_CONFIG, '0.0.2', 'Ghost Walk', { systems: ['dnd5e'] });
+adapter.autorec.register('ghostWalk', 'effect', 'eskie.effect.ghostWalk', DEFAULT_CONFIG, '0.0.2', 'Ghost Walk', { systems: ['dnd5e'] });
 

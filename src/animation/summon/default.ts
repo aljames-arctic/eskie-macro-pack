@@ -239,4 +239,4 @@ export const defaultSummon: SummonModule<DefaultSummonConfig> = {
 
 export default defaultSummon;
 
-adapter.autorec.register('summonDefault', 'token', 'eskie.summon.defaultSummon', DEFAULT_CONFIG, '0.0.2', 'Summon Default');
+adapter.autorec.register('summonDefault', 'token', 'eskie.summon.defaultSummon', DEFAULT_CONFIG, '0.0.2', 'Summon Default', { systems: ['misc'] });

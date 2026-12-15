@@ -235,4 +235,4 @@ export const water: SummonModule<WaterSummonConfig> = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('summonWater', 'token', 'eskie.summon.water', DEFAULT_CONFIG, '0.0.2', 'Summon Water');
+adapter.autorec.register('summonWater', 'token', 'eskie.summon.water', DEFAULT_CONFIG, '0.0.2', 'Summon Water', { systems: ['misc'] });

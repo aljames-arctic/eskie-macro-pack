@@ -167,4 +167,4 @@ export const sandevistan = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("sandevistan", "effect", "eskie.effect.sandevistan", DEFAULT_CONFIG, "0.0.1", "Sandevistan");
+adapter.autorec.register("sandevistan", "effect", "eskie.effect.sandevistan", DEFAULT_CONFIG, "0.0.1", "Sandevistan", { systems: ['cyberpunk'] });

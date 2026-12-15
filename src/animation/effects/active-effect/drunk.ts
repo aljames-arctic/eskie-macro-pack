@@ -154,4 +154,4 @@ export const drunk = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("drunk", "effect", "eskie.effect.emote.drunk", DEFAULT_CONFIG, "0.0.2", "Drunk");
+adapter.autorec.register("drunk", "effect", "eskie.effect.emote.drunk", DEFAULT_CONFIG, "0.0.2", "Drunk", { systems: ['misc'] });

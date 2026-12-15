@@ -133,4 +133,4 @@ export const burningHands = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('burningHands', 'template', 'eskie.effect.burningHands', DEFAULT_CONFIG, '0.0.1', 'Burning Hands');
+adapter.autorec.register('burningHands', 'template', 'eskie.effect.burningHands', DEFAULT_CONFIG, '0.0.1', 'Burning Hands', { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Breathe Fire' } });

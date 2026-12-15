@@ -151,4 +151,4 @@ export const shatteringShot: AnimationEffectModule<ShatteringShotConfig> = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('shatteringShot', 'template', 'eskie.effect.shatteringShot', DEFAULT_CONFIG, '0.0.2', 'Shattering Shot');
+adapter.autorec.register('shatteringShot', 'template', 'eskie.effect.shatteringShot', DEFAULT_CONFIG, '0.0.2', 'Shattering Shot', { systems: ['pf2e'] });

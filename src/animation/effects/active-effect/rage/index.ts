@@ -69,4 +69,4 @@ export const rage = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("rage", "effect", "eskie.effect.rage", DEFAULT_CONFIG, '1.0.3', "Rage");
+adapter.autorec.register("rage", "effect", "eskie.effect.rage", DEFAULT_CONFIG, '1.0.3', "Rage", { systems: ['dnd5e', 'pf2e', 'daggerheart'], systemNames: { daggerheart: 'Unstoppable' } });

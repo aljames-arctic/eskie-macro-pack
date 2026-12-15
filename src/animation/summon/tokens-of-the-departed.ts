@@ -263,6 +263,6 @@ export const tokensOfTheDeparted: SummonModule<TokensOfTheDepartedConfig> = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('summonTokensOfTheDeparted', 'token', 'eskie.summon.tokensOfTheDeparted', DEFAULT_CONFIG, '0.0.6', 'Tokens of the Departed (Summon)');
+adapter.autorec.register('summonTokensOfTheDeparted', 'token', 'eskie.summon.tokensOfTheDeparted', DEFAULT_CONFIG, '0.0.6', 'Tokens of the Departed (Summon)', { systems: ['dnd5e'] });
 
 

@@ -261,7 +261,7 @@ export const wailsFromTheGrave = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('wailsFromTheGrave', 'melee-target', 'eskie.effect.wailsFromTheGrave.attack', DEFAULT_CONFIG, '0.0.2', 'Wails from the Grave');
-adapter.autorec.register('wailsFromTheGraveDamage', 'ranged-target', 'eskie.effect.wailsFromTheGrave.damage', DEFAULT_CONFIG, '0.0.2', 'Wails from the Grave (Damage)');
+adapter.autorec.register('wailsFromTheGrave', 'melee-target', 'eskie.effect.wailsFromTheGrave.attack', DEFAULT_CONFIG, '0.0.2', 'Wails from the Grave', { systems: ['dnd5e'] });
+adapter.autorec.register('wailsFromTheGraveDamage', 'ranged-target', 'eskie.effect.wailsFromTheGrave.damage', DEFAULT_CONFIG, '0.0.2', 'Wails from the Grave (Damage)', { systems: ['dnd5e'] });
 
 

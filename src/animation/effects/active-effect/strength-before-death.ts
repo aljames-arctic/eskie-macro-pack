@@ -297,4 +297,4 @@ export const strengthBeforeDeath = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("strengthBeforeDeath", "effect", "eskie.effect.strengthBeforeDeath", DEFAULT_CONFIG, "0.0.2", "Strength Before Death");
+adapter.autorec.register("strengthBeforeDeath", "effect", "eskie.effect.strengthBeforeDeath", DEFAULT_CONFIG, "0.0.2", "Strength Before Death", { systems: ['dnd5e'] });

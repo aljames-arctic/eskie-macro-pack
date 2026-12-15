@@ -97,4 +97,4 @@ export const hexCast: AnimationEffectModule<HexCastConfig> = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('hexed', 'effect', 'eskie.effect.hex.cast', DEFAULT_CONFIG, '0.0.2', 'Hexed');
+adapter.autorec.register('hexed', 'effect', 'eskie.effect.hex.cast', DEFAULT_CONFIG, '0.0.2', 'Hexed', { systems: ['dnd5e'] });

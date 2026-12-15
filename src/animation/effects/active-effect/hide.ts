@@ -88,4 +88,4 @@ export const hide = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("Hiding", "effect", "eskie.effect.hide", DEFAULT_CONFIG, "0.0.2", "Hiding");
+adapter.autorec.register("Hiding", "effect", "eskie.effect.hide", DEFAULT_CONFIG, "0.0.2", "Hiding", { systems: ['dnd5e', 'pf2e', 'daggerheart', 'misc'], systemNames: { pf2e: 'Hidden', daggerheart: 'Cloaked' } });

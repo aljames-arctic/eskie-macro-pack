@@ -63,4 +63,4 @@ export const armsOfHadar = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('armsOfHadar', 'template', 'eskie.effect.armsOfHadar', DEFAULT_CONFIG, '1.0.0', 'Arms of Hadar');
+adapter.autorec.register('armsOfHadar', 'template', 'eskie.effect.armsOfHadar', DEFAULT_CONFIG, '1.0.0', 'Arms of Hadar', { systems: ['dnd5e'] });

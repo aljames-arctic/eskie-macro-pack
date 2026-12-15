@@ -101,4 +101,4 @@ export const fireShield = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("fireShield", "effect", "eskie.effect.fireShield", DEFAULT_CONFIG, "0.0.2", "Fire Shield");
+adapter.autorec.register("fireShield", "effect", "eskie.effect.fireShield", DEFAULT_CONFIG, "0.0.2", "Fire Shield", { systems: ['dnd5e', 'pf2e'] });

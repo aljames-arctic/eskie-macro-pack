@@ -139,4 +139,4 @@ export const silveryBarbs = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('silveryBarbs', 'ranged-target', 'eskie.effect.silveryBarbs', DEFAULT_CONFIG, '0.0.1', 'Silvery Barbs');
+adapter.autorec.register('silveryBarbs', 'ranged-target', 'eskie.effect.silveryBarbs', DEFAULT_CONFIG, '0.0.1', 'Silvery Barbs', { systems: ['dnd5e'] });

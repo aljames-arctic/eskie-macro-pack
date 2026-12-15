@@ -366,4 +366,4 @@ export const gravityFissure: AnimationEffectModule<GravityFissureConfig> = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('gravityFissure', 'template', 'eskie.effect.gravityFissure', DEFAULT_CONFIG, '0.0.1', 'Gravity Fissure');
+adapter.autorec.register('gravityFissure', 'template', 'eskie.effect.gravityFissure', DEFAULT_CONFIG, '0.0.1', 'Gravity Fissure', { systems: ['dnd5e'] });

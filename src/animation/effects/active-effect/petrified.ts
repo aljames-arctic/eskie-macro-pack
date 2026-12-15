@@ -83,4 +83,4 @@ export const petrified = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("petrified", "effect", "eskie.effect.petrified", DEFAULT_CONFIG, "0.0.2", "Petrified");
+adapter.autorec.register("petrified", "effect", "eskie.effect.petrified", DEFAULT_CONFIG, "0.0.2", "Petrified", { systems: ['dnd5e', 'pf2e', 'misc'] });

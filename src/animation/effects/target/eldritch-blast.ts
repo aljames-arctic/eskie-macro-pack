@@ -122,4 +122,4 @@ export const eldritchBlast = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('eldritchBlast', 'ranged-target', 'eskie.effect.eldritchBlast', DEFAULT_CONFIG, '0.0.1', 'Eldritch Blast');
+adapter.autorec.register('eldritchBlast', 'ranged-target', 'eskie.effect.eldritchBlast', DEFAULT_CONFIG, '0.0.1', 'Eldritch Blast', { systems: ['dnd5e'] });

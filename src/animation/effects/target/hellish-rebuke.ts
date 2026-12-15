@@ -134,4 +134,4 @@ export const hellishRebuke = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('hellishRebuke', 'ranged-target', 'eskie.effect.hellishRebuke', DEFAULT_CONFIG, '0.0.1', 'Hellish Rebuke');
+adapter.autorec.register('hellishRebuke', 'ranged-target', 'eskie.effect.hellishRebuke', DEFAULT_CONFIG, '0.0.1', 'Hellish Rebuke', { systems: ['dnd5e'] });

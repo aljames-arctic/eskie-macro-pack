@@ -110,4 +110,4 @@ export const elegantManeuver: AnimationEffectModule<ElegantManeuverConfig> = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('elegantManeuver', 'token', 'eskie.effect.elegantManeuver', DEFAULT_CONFIG, '0.0.1', 'Elegant Maneuver');
+adapter.autorec.register('elegantManeuver', 'token', 'eskie.effect.elegantManeuver', DEFAULT_CONFIG, '0.0.1', 'Elegant Maneuver', { systems: ['dnd5e'] });

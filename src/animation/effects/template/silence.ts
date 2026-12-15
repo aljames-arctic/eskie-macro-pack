@@ -152,5 +152,5 @@ export const silence = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("silence", "template", "eskie.effect.silence", DEFAULT_CONFIG, "0.0.1", "Silence");
-adapter.autorec.register(adapter.autorec.CONCENTRATING("silence", "Silence"), "effect", "eskie.effect.silence", DEFAULT_CONFIG, "0.0.1");
+adapter.autorec.register("silence", "template", "eskie.effect.silence", DEFAULT_CONFIG, "0.0.1", "Silence", { systems: ['dnd5e', 'pf2e'] });
+adapter.autorec.register(adapter.autorec.CONCENTRATING("silence", "Silence"), "effect", "eskie.effect.silence", DEFAULT_CONFIG, "0.0.1", undefined, { systems: ['dnd5e', 'pf2e'] });

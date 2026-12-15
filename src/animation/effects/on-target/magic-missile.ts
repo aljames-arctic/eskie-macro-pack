@@ -117,4 +117,4 @@ export const magicMissile = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("magicMissile", "ranged-target", "eskie.effect.magicMissile", DEFAULT_CONFIG, "0.0.1", "Magic Missile");
+adapter.autorec.register("magicMissile", "ranged-target", "eskie.effect.magicMissile", DEFAULT_CONFIG, "0.0.1", "Magic Missile", { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Force Barrage' } });

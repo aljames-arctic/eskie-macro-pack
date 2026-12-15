@@ -242,5 +242,5 @@ export const ravenousVoid: AnimationEffectModule<RavenousVoidConfig> = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('ravenousVoid', 'template', 'eskie.effect.ravenousVoid', DEFAULT_CONFIG, '0.0.1', 'Ravenous Void');
-adapter.autorec.register(adapter.autorec.CONCENTRATING('ravenousVoid', 'Ravenous Void'), 'effect', 'eskie.effect.ravenousVoid', DEFAULT_CONFIG, '0.0.1');
+adapter.autorec.register('ravenousVoid', 'template', 'eskie.effect.ravenousVoid', DEFAULT_CONFIG, '0.0.1', 'Ravenous Void', { systems: ['dnd5e'] });
+adapter.autorec.register(adapter.autorec.CONCENTRATING('ravenousVoid', 'Ravenous Void'), 'effect', 'eskie.effect.ravenousVoid', DEFAULT_CONFIG, '0.0.1', undefined, { systems: ['dnd5e'] });

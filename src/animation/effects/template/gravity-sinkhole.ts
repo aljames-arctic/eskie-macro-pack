@@ -297,4 +297,4 @@ export const gravitySinkhole: AnimationEffectModule<GravitySinkholeConfig> = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('gravitySinkhole', 'template', 'eskie.effect.gravitySinkhole', DEFAULT_CONFIG, '0.0.1', 'Gravity Sinkhole');
+adapter.autorec.register('gravitySinkhole', 'template', 'eskie.effect.gravitySinkhole', DEFAULT_CONFIG, '0.0.1', 'Gravity Sinkhole', { systems: ['dnd5e'] });

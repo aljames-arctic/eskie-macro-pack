@@ -219,4 +219,4 @@ export const moonlightBridge: AnimationEffectModule<MoonlightBridgeConfig> = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('moonlightBridge', 'template', 'eskie.effect.moonlightBridge', DEFAULT_CONFIG, '0.0.1', 'Moonlight Bridge');
+adapter.autorec.register('moonlightBridge', 'template', 'eskie.effect.moonlightBridge', DEFAULT_CONFIG, '0.0.1', 'Moonlight Bridge', { systems: ['pf2e'] });

@@ -221,5 +221,5 @@ export const faerieFire = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('faerieFire', 'template', 'eskie.effect.faerieFire.template', DEFAULT_CONFIG, '0.0.1', 'Faerie Fire');
-adapter.autorec.register('faerieFire', 'effect', 'eskie.effect.faerieFire.effect', DEFAULT_CONFIG, '0.0.1', 'Faerie Fire');
+adapter.autorec.register('faerieFire', 'template', 'eskie.effect.faerieFire.template', DEFAULT_CONFIG, '0.0.1', 'Faerie Fire', { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Revealing Light' } });
+adapter.autorec.register('faerieFire', 'effect', 'eskie.effect.faerieFire.effect', DEFAULT_CONFIG, '0.0.1', 'Faerie Fire', { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Revealing Light' } });

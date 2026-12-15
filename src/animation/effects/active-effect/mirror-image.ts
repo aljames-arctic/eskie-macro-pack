@@ -54,4 +54,4 @@ export const mirrorImage = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('mirrorImage', 'effect', 'eskie.effect.mirrorImage', DEFAULT_CONFIG, '1.0.1', 'Mirror Image');
+adapter.autorec.register('mirrorImage', 'effect', 'eskie.effect.mirrorImage', DEFAULT_CONFIG, '1.0.1', 'Mirror Image', { systems: ['dnd5e', 'pf2e'] });

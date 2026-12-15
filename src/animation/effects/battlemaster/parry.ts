@@ -108,4 +108,4 @@ export const parry = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('parry', 'melee-target', 'eskie.effect.battlemaster.parry', DEFAULT_CONFIG, '0.0.1', 'Parry');
+adapter.autorec.register('parry', 'melee-target', 'eskie.effect.battlemaster.parry', DEFAULT_CONFIG, '0.0.1', 'Parry', { systems: ['dnd5e'] });

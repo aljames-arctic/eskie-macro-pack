@@ -235,4 +235,4 @@ export const fire: SummonModule<FireSummonConfig> = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('summonFire', 'token', 'eskie.summon.fire', DEFAULT_CONFIG, '0.0.2', 'Summon Fire');
+adapter.autorec.register('summonFire', 'token', 'eskie.summon.fire', DEFAULT_CONFIG, '0.0.2', 'Summon Fire', { systems: ['misc'] });

@@ -159,5 +159,5 @@ export const sanctuary = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('sanctuary', 'ranged-target', 'eskie.effect.sanctuary', DEFAULT_CONFIG, '0.0.1', 'Sanctuary');
-adapter.autorec.register('sanctuary', 'effect', 'eskie.effect.sanctuary.effect', DEFAULT_CONFIG, '0.0.1', 'Sanctuary');
+adapter.autorec.register('sanctuary', 'ranged-target', 'eskie.effect.sanctuary', DEFAULT_CONFIG, '0.0.1', 'Sanctuary', { systems: ['dnd5e', 'pf2e'] });
+adapter.autorec.register('sanctuary', 'effect', 'eskie.effect.sanctuary.effect', DEFAULT_CONFIG, '0.0.1', 'Sanctuary', { systems: ['dnd5e', 'pf2e'] });

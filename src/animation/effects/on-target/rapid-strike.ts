@@ -121,4 +121,4 @@ export const rapidStrike = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("rapidStrike", "melee-target", "eskie.effect.rapidStrike", DEFAULT_CONFIG, "0.0.1", "Rapid Strike");
+adapter.autorec.register("rapidStrike", "melee-target", "eskie.effect.rapidStrike", DEFAULT_CONFIG, "0.0.1", "Rapid Strike", { systems: ['dnd5e'] });

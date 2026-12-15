@@ -155,4 +155,4 @@ export const blackPowderBoost: AnimationEffectModule<BlackPowderBoostConfig> = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('blackPowderBoost', 'template', 'eskie.effect.blackPowderBoost', DEFAULT_CONFIG, '0.0.1', 'Black Powder Boost');
+adapter.autorec.register('blackPowderBoost', 'template', 'eskie.effect.blackPowderBoost', DEFAULT_CONFIG, '0.0.1', 'Black Powder Boost', { systems: ['pf2e'] });

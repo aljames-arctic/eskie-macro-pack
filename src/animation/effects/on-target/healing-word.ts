@@ -223,5 +223,5 @@ export const healingWord = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('healingWord', 'ranged-target', 'eskie.effect.healingWord', DEFAULT_CONFIG, '0.0.2', 'Healing Word');
-adapter.autorec.register('massHealingWord', 'ranged-target', 'eskie.effect.healingWord', DEFAULT_CONFIG, '0.0.2', 'Mass Healing Word');
+adapter.autorec.register('healingWord', 'ranged-target', 'eskie.effect.healingWord', DEFAULT_CONFIG, '0.0.2', 'Healing Word', { systems: ['dnd5e'] });
+adapter.autorec.register('massHealingWord', 'ranged-target', 'eskie.effect.healingWord', DEFAULT_CONFIG, '0.0.2', 'Mass Healing Word', { systems: ['dnd5e'] });

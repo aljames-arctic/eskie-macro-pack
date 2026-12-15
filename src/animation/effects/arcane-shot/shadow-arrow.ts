@@ -133,4 +133,4 @@ export const shadowArrow = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('shadowArrow', 'ranged-target', 'eskie.effect.arcaneShot.shadowArrow', DEFAULT_CONFIG, '0.0.1', 'Shadow Arrow');
+adapter.autorec.register('shadowArrow', 'ranged-target', 'eskie.effect.arcaneShot.shadowArrow', DEFAULT_CONFIG, '0.0.1', 'Shadow Arrow', { systems: ['dnd5e'] });

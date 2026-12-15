@@ -574,4 +574,4 @@ export const starwardSword = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("starwardSword", "template", "eskie.effect.starwardSword", DEFAULT_CONFIG, "0.0.2", "Starward Sword");
+adapter.autorec.register("starwardSword", "template", "eskie.effect.starwardSword", DEFAULT_CONFIG, "0.0.2", "Starward Sword", { systems: ['misc'] });

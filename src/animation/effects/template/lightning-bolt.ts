@@ -156,4 +156,4 @@ export const lightningBolt = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("lightningBolt", "template", "eskie.effect.lightningBolt", DEFAULT_CONFIG, "0.0.3", "Lightning Bolt");
+adapter.autorec.register("lightningBolt", "template", "eskie.effect.lightningBolt", DEFAULT_CONFIG, "0.0.3", "Lightning Bolt", { systems: ['dnd5e', 'pf2e'] });

@@ -64,4 +64,4 @@ export const teleport = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("teleport", "template", "eskie.effect.teleport", DEFAULT_CONFIG, "0.0.1", "Teleport");
+adapter.autorec.register("teleport", "template", "eskie.effect.teleport", DEFAULT_CONFIG, "0.0.1", "Teleport", { systems: ['dnd5e', 'pf2e', 'misc'] });

@@ -311,5 +311,5 @@ export const enlargeReduce = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("enlarged", "effect", "eskie.effect.enlargeReduce.enlarge", DEFAULT_CONFIG, "0.0.1", "Enlarged");
-adapter.autorec.register("reduced", "effect", "eskie.effect.enlargeReduce.reduce", DEFAULT_CONFIG, "0.0.1", "Reduced");
+adapter.autorec.register("enlarged", "effect", "eskie.effect.enlargeReduce.enlarge", DEFAULT_CONFIG, "0.0.1", "Enlarged", { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Enlarge' } });
+adapter.autorec.register("reduced", "effect", "eskie.effect.enlargeReduce.reduce", DEFAULT_CONFIG, "0.0.1", "Reduced", { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Shrink' } });

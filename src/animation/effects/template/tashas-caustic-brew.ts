@@ -288,4 +288,4 @@ export const tashasCausticBrew = {
     default_config: DEFAULT_CONFIG_CAST,
 };
 
-adapter.autorec.register("tashasCausticBrew", "template", "eskie.effect.tashasCausticBrew", DEFAULT_CONFIG_CAST, '0.1.2', "Tasha's Caustic Brew");
+adapter.autorec.register("tashasCausticBrew", "template", "eskie.effect.tashasCausticBrew", DEFAULT_CONFIG_CAST, '0.1.2', "Tasha's Caustic Brew", { systems: ['dnd5e'] });

@@ -158,4 +158,4 @@ export const viciousMockery = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('viciousMockery', 'ranged-target', 'eskie.effect.viciousMockery', DEFAULT_CONFIG, '0.0.1', 'Vicious Mockery');
+adapter.autorec.register('viciousMockery', 'ranged-target', 'eskie.effect.viciousMockery', DEFAULT_CONFIG, '0.0.1', 'Vicious Mockery', { systems: ['dnd5e'] });

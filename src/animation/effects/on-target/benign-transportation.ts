@@ -102,4 +102,4 @@ export const benignTransportation = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("benignTransportation", "ranged-target", "eskie.effect.benignTransportation", DEFAULT_CONFIG, "0.0.1", "Benign Transportation");
+adapter.autorec.register("benignTransportation", "ranged-target", "eskie.effect.benignTransportation", DEFAULT_CONFIG, "0.0.1", "Benign Transportation", { systems: ['dnd5e'] });

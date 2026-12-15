@@ -120,4 +120,4 @@ export const tripAttack = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('tripAttack', 'melee-target', 'eskie.effect.battlemaster.tripAttack', DEFAULT_CONFIG, '0.0.1', 'Trip Attack');
+adapter.autorec.register('tripAttack', 'melee-target', 'eskie.effect.battlemaster.tripAttack', DEFAULT_CONFIG, '0.0.1', 'Trip Attack', { systems: ['dnd5e'] });

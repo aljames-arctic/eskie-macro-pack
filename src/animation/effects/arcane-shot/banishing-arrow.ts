@@ -131,4 +131,4 @@ export const banishingArrow = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('banishingArrow', 'ranged-target', 'eskie.effect.arcaneShot.banishingArrow', DEFAULT_CONFIG, '0.0.1', 'Banishing Arrow');
+adapter.autorec.register('banishingArrow', 'ranged-target', 'eskie.effect.arcaneShot.banishingArrow', DEFAULT_CONFIG, '0.0.1', 'Banishing Arrow', { systems: ['dnd5e'] });

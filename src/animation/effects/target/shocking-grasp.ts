@@ -125,4 +125,4 @@ export const shockingGrasp = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('shockingGrasp', 'melee-target', 'eskie.effect.shockingGrasp', DEFAULT_CONFIG, '0.0.1', 'Shocking Grasp');
+adapter.autorec.register('shockingGrasp', 'melee-target', 'eskie.effect.shockingGrasp', DEFAULT_CONFIG, '0.0.1', 'Shocking Grasp', { systems: ['dnd5e', 'pf2e'] });

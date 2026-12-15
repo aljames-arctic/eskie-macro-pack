@@ -91,4 +91,4 @@ export const hexDamage = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('hexDamage', 'ranged-target', 'eskie.effect.hex.damage', DEFAULT_CONFIG, '0.0.1', 'Hex (Damage)');
+adapter.autorec.register('hexDamage', 'ranged-target', 'eskie.effect.hex.damage', DEFAULT_CONFIG, '0.0.1', 'Hex (Damage)', { systems: ['dnd5e'] });

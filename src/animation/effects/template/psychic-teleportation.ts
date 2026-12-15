@@ -166,4 +166,4 @@ export const psychicTeleportation = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("psychicTeleportation", "template", "eskie.effect.psychicTeleportation", DEFAULT_CONFIG, "0.0.1", "Psychic Teleportation");
+adapter.autorec.register("psychicTeleportation", "template", "eskie.effect.psychicTeleportation", DEFAULT_CONFIG, "0.0.1", "Psychic Teleportation", { systems: ['dnd5e'] });

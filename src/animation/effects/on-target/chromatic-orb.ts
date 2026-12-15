@@ -115,4 +115,4 @@ export const chromaticOrb = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("chromaticOrb", "ranged-target", "eskie.effect.chromaticOrb", DEFAULT_CONFIG, "0.0.1", "Chromatic Orb");
+adapter.autorec.register("chromaticOrb", "ranged-target", "eskie.effect.chromaticOrb", DEFAULT_CONFIG, "0.0.1", "Chromatic Orb", { systems: ['dnd5e'] });

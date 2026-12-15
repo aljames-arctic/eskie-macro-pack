@@ -168,5 +168,5 @@ export const eyesOfNight = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('eyesOfNight', 'ranged-target', 'eskie.effect.eyesOfNight.target', DEFAULT_CONFIG, '0.0.1', 'Eyes of Night');
-adapter.autorec.register('eyesOfNight', 'effect', 'eskie.effect.eyesOfNight.effect', DEFAULT_CONFIG, '0.0.1', 'Eyes of Night');
+adapter.autorec.register('eyesOfNight', 'ranged-target', 'eskie.effect.eyesOfNight.target', DEFAULT_CONFIG, '0.0.1', 'Eyes of Night', { systems: ['dnd5e'] });
+adapter.autorec.register('eyesOfNight', 'effect', 'eskie.effect.eyesOfNight.effect', DEFAULT_CONFIG, '0.0.1', 'Eyes of Night', { systems: ['dnd5e'] });

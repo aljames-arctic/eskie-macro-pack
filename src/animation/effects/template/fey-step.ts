@@ -806,8 +806,8 @@ export const feyStep = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('feyStep', 'template', 'eskie.effect.feyStep', DEFAULT_CONFIG, '0.0.1', 'Fey Step');
-adapter.autorec.register('feyStepAutumn', 'template', 'eskie.effect.feyStep.autumn', DEFAULT_CONFIG_AUTUMN, '0.0.1', 'Fey Step (Autumn)');
-adapter.autorec.register('feyStepSpring', 'template', 'eskie.effect.feyStep.spring', DEFAULT_CONFIG_SPRING, '0.0.1', 'Fey Step (Spring)');
-adapter.autorec.register('feyStepSummer', 'template', 'eskie.effect.feyStep.summer', DEFAULT_CONFIG_SUMMER, '0.0.1', 'Fey Step (Summer)');
-adapter.autorec.register('feyStepWinter', 'template', 'eskie.effect.feyStep.winter', DEFAULT_CONFIG_WINTER, '0.0.1', 'Fey Step (Winter)');
+adapter.autorec.register('feyStep', 'template', 'eskie.effect.feyStep', DEFAULT_CONFIG, '0.0.1', 'Fey Step', { systems: ['dnd5e'] });
+adapter.autorec.register('feyStepAutumn', 'template', 'eskie.effect.feyStep.autumn', DEFAULT_CONFIG_AUTUMN, '0.0.1', 'Fey Step (Autumn)', { systems: ['dnd5e'] });
+adapter.autorec.register('feyStepSpring', 'template', 'eskie.effect.feyStep.spring', DEFAULT_CONFIG_SPRING, '0.0.1', 'Fey Step (Spring)', { systems: ['dnd5e'] });
+adapter.autorec.register('feyStepSummer', 'template', 'eskie.effect.feyStep.summer', DEFAULT_CONFIG_SUMMER, '0.0.1', 'Fey Step (Summer)', { systems: ['dnd5e'] });
+adapter.autorec.register('feyStepWinter', 'template', 'eskie.effect.feyStep.winter', DEFAULT_CONFIG_WINTER, '0.0.1', 'Fey Step (Winter)', { systems: ['dnd5e'] });

@@ -96,4 +96,4 @@ export const interstellarVoid: AnimationEffectModule<InterstellarVoidConfig> = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('interstellarVoid', 'effect', 'eskie.effect.interstellarVoid', DEFAULT_CONFIG, '0.0.1', 'Interstellar Void');
+adapter.autorec.register('interstellarVoid', 'effect', 'eskie.effect.interstellarVoid', DEFAULT_CONFIG, '0.0.1', 'Interstellar Void', { systems: ['pf2e'] });

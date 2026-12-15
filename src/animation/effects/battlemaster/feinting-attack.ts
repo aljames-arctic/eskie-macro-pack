@@ -123,4 +123,4 @@ export const feintingAttack = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('feintingAttack', 'melee-target', 'eskie.effect.battlemaster.feintingAttack', DEFAULT_CONFIG, '0.0.1', 'Feinting Attack');
+adapter.autorec.register('feintingAttack', 'melee-target', 'eskie.effect.battlemaster.feintingAttack', DEFAULT_CONFIG, '0.0.1', 'Feinting Attack', { systems: ['dnd5e'] });

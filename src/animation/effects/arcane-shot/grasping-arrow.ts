@@ -107,4 +107,4 @@ export const graspingArrow = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('graspingArrow', 'ranged-target', 'eskie.effect.arcaneShot.graspingArrow', DEFAULT_CONFIG, '0.0.1', 'Grasping Arrow');
+adapter.autorec.register('graspingArrow', 'ranged-target', 'eskie.effect.arcaneShot.graspingArrow', DEFAULT_CONFIG, '0.0.1', 'Grasping Arrow', { systems: ['dnd5e'] });

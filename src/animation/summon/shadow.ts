@@ -193,4 +193,4 @@ export const shadow: SummonModule<ShadowSummonConfig> = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('summonShadow', 'token', 'eskie.summon.shadow', DEFAULT_CONFIG, '0.0.2', 'Summon Shadow');
+adapter.autorec.register('summonShadow', 'token', 'eskie.summon.shadow', DEFAULT_CONFIG, '0.0.2', 'Summon Shadow', { systems: ['misc'] });

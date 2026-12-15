@@ -3,7 +3,12 @@ import { BaseFoundryAdapter } from "../../foundry/index.js";
 import { MODULE_ID } from "../../../lib/constants.js";
 import { log } from '../../../lib/logger.js';
 import { localize } from "../../../lib/utils.js";
-import { BlfxAutorecUpdateFormApplication, generateBlfxAutorecUpdate } from "../../../ui/blfx/updateMenu.js";
+import {
+    BlfxAutorecUpdateFormApplication,
+    generateBlfxAutorecUpdate,
+    countEmpBlfxEntries,
+    uninstallEmpFromBlfx,
+} from "../../../ui/blfx/updateMenu.js";
 
 const foundryPlatform = new BaseFoundryAdapter();
 
@@ -500,7 +505,11 @@ export class BlfxModuleAdapter extends BaseModuleAdapter {
      */
     register(key: any, trigger: any, animation: any, config: any, version: string = "0.0.0", fallback: any = key, options: any = {}): void {
         const systemId = options.systemId ?? game?.system?.id ?? 'dnd5e';
-        const localizedLabel = (typeof key === 'string' && (key.includes(":") || key.includes(" "))) ? key : localize(`EMP.effects.${key}`, fallback);
+        const localizedLabel = options.resolvedLabel ?? (
+            (typeof key === 'string' && (key.includes(":") || key.includes(" ")))
+                ? key
+                : localize(`EMP.effects.${key}`, fallback)
+        );
         const itemName = options.itemName ?? localizedLabel ?? String(key ?? 'default');
         const slugName = typeof itemName === 'string' ? itemName : String(itemName);
         const rawItemSlug = options.itemSlug ?? foundryPlatform.slugify(slugName);
@@ -562,9 +571,10 @@ export class BlfxModuleAdapter extends BaseModuleAdapter {
     /**
      * Submits registered animations to Boss Loot FX via the blfx.register.CustomAutoRec Hook.
      * @param {boolean} [force=false] Force update regardless of version check
+     * @param {object} [registryOverride] Optional pre-filtered BLFX registry to submit instead of `this.registry`
      * @returns {Promise<void>}
      */
-    async submit(force: boolean = false): Promise<void> {
+    async submit(force: boolean = false, registryOverride?: any): Promise<void> {
         if (!game?.user?.isGM) return;
 
         const rawVersion = game?.modules?.get(MODULE_ID)?.version ?? "1.0.0";
@@ -588,7 +598,8 @@ export class BlfxModuleAdapter extends BaseModuleAdapter {
 
         log.debug(`Checking Boss Loot FX Custom Auto-Rec (version: ${effectiveVersion})...`);
 
-        const { missingEntries, updatedEntries, customEntries } = await generateBlfxAutorecUpdate(this.registry);
+        const targetRegistry = registryOverride ?? this.registry;
+        const { missingEntries, updatedEntries, customEntries } = await generateBlfxAutorecUpdate(targetRegistry);
         const hasChanges = Boolean(missingEntries.length || updatedEntries.length || customEntries.length);
 
         if (hasChanges) {
@@ -596,7 +607,7 @@ export class BlfxModuleAdapter extends BaseModuleAdapter {
                 log.warn("Boss Loot FX Custom Auto-Rec updates are disabled in game settings (boss-loot-assets-premium.blfxCustomAutoRecUpdates).");
                 await this.promptEnableBlfxUpdates();
             } else {
-                new BlfxAutorecUpdateFormApplication(this.registry).render(true);
+                new BlfxAutorecUpdateFormApplication(targetRegistry).render(true);
             }
         } else {
             log.info(localize("EMP.blfxUpdateMenu.nothing", "All Eskie Macro Pack animations are up to date!"));
@@ -605,6 +616,20 @@ export class BlfxModuleAdapter extends BaseModuleAdapter {
         if (!isDevelopment && game.settings) {
             await game.settings.set(MODULE_ID, "blfxAutorecVersion", rawVersion);
         }
+    }
+
+    /**
+     * Counts how many Eskie Macro Pack presets are currently installed in Boss Loot FX.
+     */
+    countInstalled(): { total: number; bySystem: Record<string, number> } {
+        return countEmpBlfxEntries();
+    }
+
+    /**
+     * Removes all Eskie Macro Pack presets from Boss Loot FX while preserving user and third-party entries.
+     */
+    async uninstall(): Promise<{ removedCount: number; bySystem: Record<string, number> }> {
+        return uninstallEmpFromBlfx();
     }
 
     /**
@@ -650,7 +675,9 @@ export const blfx = {
     register: blfxAdapter.register.bind(blfxAdapter),
     buildBlfxPayload: () => blfxAdapter.buildPayload(),
     mergeBlfxCustomAutoRec: (existingData: any, empRegistry: any) => mergeBlfxCustomAutoRec(existingData, empRegistry ?? blfxAdapter.registry),
-    submit: (force = false) => blfxAdapter.submit(force),
+    submit: (force = false, registryOverride?: any) => blfxAdapter.submit(force, registryOverride),
+    uninstall: () => blfxAdapter.uninstall(),
+    countInstalled: () => blfxAdapter.countInstalled(),
     isAutorecAvailable: isBlfxAutorecAvailable,
     isCustomAutoRecUpdatesEnabled: isBlfxCustomAutoRecUpdatesEnabled,
     promptEnableUpdates: promptEnableBlfxUpdates,

@@ -1010,6 +1010,103 @@ input:checked + .eskie-slider:before {
     background: rgba(30, 30, 36, 0.75);
 }
 
+.eskie-section-hint {
+    margin: 4px 0 8px 0;
+    font-size: 0.82rem;
+    color: #94a3b8;
+    line-height: 1.35;
+}
+
+.eskie-system-filter-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.eskie-system-filter-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(30, 30, 36, 0.55);
+    border: 1px solid rgba(167, 139, 250, 0.14);
+    border-radius: 8px;
+    padding: 9px 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.eskie-system-filter-card:hover {
+    border-color: rgba(167, 139, 250, 0.35);
+    background: rgba(30, 30, 36, 0.78);
+}
+
+.eskie-system-filter-card.active {
+    border-color: rgba(167, 139, 250, 0.5);
+    background: rgba(124, 58, 237, 0.09);
+}
+
+.eskie-system-filter-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+}
+
+.eskie-system-filter-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #f8fafc;
+}
+
+.eskie-system-filter-empty-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 0 0;
+    padding: 7px 10px;
+    font-size: 0.78rem;
+    color: #cbd5e1;
+    background: rgba(148, 163, 184, 0.08);
+    border: 1px dashed rgba(148, 163, 184, 0.3);
+    border-radius: 6px;
+}
+
+.eskie-system-filter-empty-note i {
+    color: #a78bfa;
+    flex-shrink: 0;
+}
+
+.eskie-card-action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.eskie-btn-danger {
+    background: rgba(239, 68, 68, 0.14) !important;
+    color: #fca5a5 !important;
+    border: 1px solid rgba(239, 68, 68, 0.35) !important;
+    border-radius: 6px !important;
+    padding: 6px 12px !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    height: auto !important;
+    line-height: normal !important;
+    white-space: nowrap !important;
+}
+
+.eskie-btn-danger:hover {
+    background: rgba(239, 68, 68, 0.28) !important;
+    border-color: rgba(248, 113, 113, 0.65) !important;
+    color: #ffffff !important;
+}
+
 /* ==========================================================================
    Module Settings Section Headers
    ========================================================================== */

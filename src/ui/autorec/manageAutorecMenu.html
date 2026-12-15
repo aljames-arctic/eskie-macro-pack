@@ -11,13 +11,54 @@
 
     <hr>
 
-    <!-- SECTION 1: Configure Autorec Target (Dropdown - only active if at least 2 are active) -->
+    <!-- SECTION 1: Animation Game System Filters -->
+    <div class="eskie-autorec-systems-section">
+        <div class="eskie-blfx-section-divider">
+            <span>{{localize "EMP.configureAutorec.systemsSectionTitle"}}</span>
+        </div>
+        <p class="notes eskie-section-hint">
+            {{localize "EMP.configureAutorec.systemsSectionHint"}}
+        </p>
+
+        <div class="eskie-system-filter-list">
+            {{#each systemFilters}}
+            <label class="eskie-system-filter-card {{#if this.enabled}}active{{/if}}">
+                <div class="eskie-card-icon-wrapper eskie-system-filter-icon">
+                    <i class="{{this.icon}}"></i>
+                </div>
+                <div class="eskie-card-details">
+                    <div class="eskie-card-title-row">
+                        <span class="eskie-system-filter-title">{{this.name}}</span>
+                        <span class="eskie-chip-menu">{{this.count}}</span>
+                        {{#if this.isActiveWorldSystem}}
+                        <span class="eskie-system-badge"><i class="fa-solid fa-globe"></i> {{localize "EMP.configureAutorec.activeWorldBadge"}}</span>
+                        {{/if}}
+                    </div>
+                    <p class="eskie-card-description">{{this.description}}</p>
+                </div>
+                <div class="eskie-card-toggle-wrapper">
+                    <span class="eskie-switch">
+                        <input type="checkbox" name="autorecSystem_{{this.id}}" {{checked this.enabled}} />
+                        <span class="eskie-slider round"></span>
+                    </span>
+                </div>
+            </label>
+            {{/each}}
+        </div>
+
+        <p class="eskie-system-filter-empty-note" {{#if hasSelectedSystems}}style="display: none;"{{/if}}>
+            <i class="fa-solid fa-circle-info"></i>
+            <span>{{localize "EMP.configureAutorec.noSystemsSelectedNote"}}</span>
+        </p>
+    </div>
+
+    <!-- SECTION 2: Configure Autorec Target (Dropdown - only active if at least 2 are active) -->
     {{#if hasMultipleAutorec}}
     <div class="eskie-autorec-target-section">
         <div class="eskie-blfx-section-divider">
             <span>{{localize "EMP.configureAutorec.targetSectionTitle"}}</span>
         </div>
-        <p class="notes" style="margin: 4px 0 8px 0; font-size: 0.82rem; color: #94a3b8;">
+        <p class="notes eskie-section-hint">
             {{localize "EMP.configureAutorec.targetSectionHint"}}
         </p>
 
@@ -43,8 +84,8 @@
     </div>
     {{/if}}
 
-    <!-- SECTION 2: Submenus for Synchronization & Preset Management -->
-    <div class="eskie-autorec-sync-section" style="margin-top: 12px;">
+    <!-- SECTION 3: Submenus for Synchronization & Preset Management -->
+    <div class="eskie-autorec-sync-section" style="margin-top: 8px;">
         <div class="eskie-blfx-section-divider">
             <span>{{localize "EMP.configureAutorec.syncSectionTitle"}}</span>
         </div>
@@ -58,14 +99,22 @@
                 <div class="eskie-card-details">
                     <div class="eskie-card-title-row">
                         <h3 class="eskie-card-title">{{localize "EMP.configureAutorec.aaTitle"}}</h3>
+                        {{#if aaInstalledCount}}
+                        <span class="eskie-chip-menu">{{aaInstalledCount}} {{localize "EMP.configureAutorec.installedCountSuffix"}}</span>
+                        {{/if}}
                     </div>
                     <p class="eskie-card-description">{{localize "EMP.configureAutorec.aaDescription"}}</p>
                 </div>
                 <div class="eskie-card-actions">
                     <span class="eskie-status-badge active"><i class="fa-solid fa-check-circle"></i> {{localize "EMP.recommendedModules.status.active"}}</span>
-                    <button type="button" name="syncAa" class="eskie-btn-secondary">
-                        <i class="fa-solid fa-film"></i> {{localize "EMP.configureAutorec.syncAaButton"}}
-                    </button>
+                    <div class="eskie-card-action-buttons">
+                        <button type="button" name="syncAa" class="eskie-btn-secondary">
+                            <i class="fa-solid fa-film"></i> {{localize "EMP.configureAutorec.syncAaButton"}}
+                        </button>
+                        <button type="button" name="uninstallAa" class="eskie-btn-danger">
+                            <i class="fa-solid fa-trash-can"></i> {{localize "EMP.configureAutorec.uninstallButton"}}
+                        </button>
+                    </div>
                 </div>
             </div>
             {{/if}}
@@ -78,26 +127,32 @@
                 <div class="eskie-card-details">
                     <div class="eskie-card-title-row">
                         <h3 class="eskie-card-title">{{localize "EMP.configureAutorec.blfxTitle"}}</h3>
+                        {{#if blfxInstalledCount}}
+                        <span class="eskie-chip-menu">{{blfxInstalledCount}} {{localize "EMP.configureAutorec.installedCountSuffix"}}</span>
+                        {{/if}}
                     </div>
                     <p class="eskie-card-description">{{localize "EMP.configureAutorec.blfxDescription"}}</p>
                 </div>
                 <div class="eskie-card-actions">
                     <span class="eskie-status-badge active"><i class="fa-solid fa-check-circle"></i> {{localize "EMP.recommendedModules.status.active"}}</span>
-                    <button type="button" name="syncBlfx" class="eskie-btn-secondary">
-                        <i class="fa-solid fa-dragon"></i> {{localize "EMP.configureAutorec.syncBlfxButton"}}
-                    </button>
+                    <div class="eskie-card-action-buttons">
+                        <button type="button" name="syncBlfx" class="eskie-btn-secondary">
+                            <i class="fa-solid fa-dragon"></i> {{localize "EMP.configureAutorec.syncBlfxButton"}}
+                        </button>
+                        <button type="button" name="uninstallBlfx" class="eskie-btn-danger">
+                            <i class="fa-solid fa-trash-can"></i> {{localize "EMP.configureAutorec.uninstallButton"}}
+                        </button>
+                    </div>
                 </div>
             </div>
             {{/if}}
         </div>
     </div>
 
-    <footer class="eskie-world-scripts-footer eskie-aa-button-row" style="margin-top: 16px;">
-        {{#if hasMultipleAutorec}}
+    <footer class="eskie-world-scripts-footer eskie-aa-button-row" style="margin-top: 12px;">
         <button type="submit" name="submit" class="eskie-btn-primary">
             <i class="fa-solid fa-floppy-disk"></i> {{localize "EMP.configureAutorec.saveButton"}}
         </button>
-        {{/if}}
         <button type="button" name="cancel" class="eskie-btn-secondary">
             <i class="fa-solid fa-xmark"></i> {{localize "EMP.configureAutorec.closeButton"}}
         </button>

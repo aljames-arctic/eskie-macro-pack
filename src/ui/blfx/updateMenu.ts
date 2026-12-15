@@ -10,6 +10,155 @@ const foundryPlatform = new BaseFoundryAdapter();
  */
 const BLFX_MODULES = ['boss-loot-assets-premium', 'boss-loot-assets-free', 'blfx', 'blfx-assets-pack01'];
 const BLFX_SETTING_KEYS = ['blfxCustomAutoRecognition', 'customAutoRecognition'];
+export const EMP_BLFX_NOTE_DESIGNATION = 'Eskie Macro Pack';
+
+/**
+ * Determines whether a Boss Loot FX custom auto-recognition entry belongs to Eskie Macro Pack
+ * based on its module designation in `entry.note`.
+ */
+export function isEmpBlfxEntry(entry: any): boolean {
+    return typeof entry?.note === 'string' && entry.note.includes(EMP_BLFX_NOTE_DESIGNATION);
+}
+
+/**
+ * Extracts the mutable customAutoRecognition tree from raw BLFX settings data.
+ */
+function extractBlfxTree(existingData: any): Record<string, any> {
+    let tree: any = {};
+    if (existingData?.customAutoRecognition && typeof existingData.customAutoRecognition === 'object' && !Array.isArray(existingData.customAutoRecognition)) {
+        tree = foundryPlatform.duplicate(existingData.customAutoRecognition);
+    } else if (existingData?.flags?.['boss-loot-assets-premium']?.customAutoRecognition && typeof existingData.flags['boss-loot-assets-premium'].customAutoRecognition === 'object') {
+        tree = foundryPlatform.duplicate(existingData.flags['boss-loot-assets-premium'].customAutoRecognition);
+    } else if (existingData && typeof existingData === 'object' && !Array.isArray(existingData) && !existingData.flags) {
+        tree = foundryPlatform.duplicate(existingData);
+    }
+    if (!tree || typeof tree !== 'object' || Array.isArray(tree)) {
+        return {};
+    }
+    return tree;
+}
+
+/**
+ * Counts how many Eskie Macro Pack presets are currently installed in Boss Loot FX.
+ */
+export function countEmpBlfxEntries(): { total: number; bySystem: Record<string, number> } {
+    const existingTree = extractBlfxTree(readExistingBlfxData());
+    const bySystem: Record<string, number> = {};
+    let total = 0;
+
+    for (const [systemId, items] of Object.entries(existingTree)) {
+        if (!items || typeof items !== 'object') continue;
+        let systemCount = 0;
+        for (const activities of Object.values(items as Record<string, any>)) {
+            if (!activities || typeof activities !== 'object') continue;
+            for (const triggers of Object.values(activities as Record<string, any>)) {
+                if (!triggers || typeof triggers !== 'object') continue;
+                for (const entry of Object.values(triggers as Record<string, any>)) {
+                    if (isEmpBlfxEntry(entry)) {
+                        systemCount++;
+                    }
+                }
+            }
+        }
+        if (systemCount > 0) {
+            bySystem[systemId] = systemCount;
+            total += systemCount;
+        }
+    }
+
+    return { total, bySystem };
+}
+
+/**
+ * Removes all Eskie Macro Pack presets from Boss Loot FX Custom Auto-Recognition
+ * while preserving all custom user and third-party entries.
+ */
+export async function uninstallEmpFromBlfx(): Promise<{ removedCount: number; bySystem: Record<string, number> }> {
+    const cleanedTree = extractBlfxTree(readExistingBlfxData());
+    const bySystem: Record<string, number> = {};
+    let removedCount = 0;
+
+    for (const [systemId, items] of Object.entries(cleanedTree)) {
+        if (!items || typeof items !== 'object') continue;
+        let removedInSystem = 0;
+
+        for (const [itemSlug, activities] of Object.entries(items as Record<string, any>)) {
+            if (!activities || typeof activities !== 'object') continue;
+
+            for (const [activitySlug, triggers] of Object.entries(activities as Record<string, any>)) {
+                if (!triggers || typeof triggers !== 'object') continue;
+
+                for (const [triggerMode, entry] of Object.entries(triggers as Record<string, any>)) {
+                    if (isEmpBlfxEntry(entry)) {
+                        delete triggers[triggerMode];
+                        removedInSystem++;
+                    }
+                }
+
+                if (Object.keys(triggers).length === 0) {
+                    delete activities[activitySlug];
+                }
+            }
+
+            if (Object.keys(activities).length === 0) {
+                delete items[itemSlug];
+            }
+        }
+
+        if (Object.keys(items).length === 0) {
+            delete cleanedTree[systemId];
+        }
+
+        if (removedInSystem > 0) {
+            bySystem[systemId] = removedInSystem;
+            removedCount += removedInSystem;
+        }
+    }
+
+    if (removedCount === 0) {
+        return { removedCount: 0, bySystem };
+    }
+
+    const cleanedPayload = {
+        name: 'BLFX Custom Auto-Rec',
+        flags: {
+            'boss-loot-assets-premium': {
+                customAutoRecognition: true
+            },
+            'boss-loot-assets-free': {
+                customAutoRecognition: true
+            },
+            'blfx': {
+                customAutoRecognition: true
+            }
+        },
+        customAutoRecognition: cleanedTree
+    };
+
+    for (const mod of BLFX_MODULES) {
+        for (const key of BLFX_SETTING_KEYS) {
+            const settingKey = `${mod}.${key}`;
+            try {
+                if ((game.settings as any)?.settings?.has?.(settingKey)) {
+                    await (game.settings as any).set(mod, key, cleanedPayload);
+                    log.info(`Saved cleaned custom auto-recognition payload to ${settingKey}`);
+                }
+            } catch (err) {
+                log.debug(`Could not directly write to ${settingKey}:`, err);
+            }
+        }
+    }
+
+    const rawVersion = game.modules?.get(MODULE_ID)?.version ?? '1.0.0';
+    const effectiveVersion = rawVersion === '#{VERSION}#'
+        ? BlfxAutorecUpdateApp._getDevelopmentVersion()
+        : `${rawVersion}.${Date.now()}`;
+
+    Hooks.callAll('blfx.register.CustomAutoRec' as any, cleanedPayload, MODULE_ID, effectiveVersion);
+    log.info(`Removed ${removedCount} Eskie Macro Pack preset(s) from Boss Loot FX.`);
+
+    return { removedCount, bySystem };
+}
 
 /**
  * Safely retrieves existing Custom Auto-Recognition data from any registered BLFX module settings.

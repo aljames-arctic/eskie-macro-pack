@@ -257,4 +257,4 @@ export const futuristic: SummonModule<FuturisticSummonConfig> = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('summonFuturistic', 'token', 'eskie.summon.futuristic', DEFAULT_CONFIG, '0.0.2', 'Summon Futuristic');
+adapter.autorec.register('summonFuturistic', 'token', 'eskie.summon.futuristic', DEFAULT_CONFIG, '0.0.2', 'Summon Futuristic', { systems: ['cyberpunk', 'misc'] });

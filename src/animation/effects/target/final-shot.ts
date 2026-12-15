@@ -238,4 +238,4 @@ export const finalShot = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('finalShot', 'ranged-target', 'eskie.effect.finalShot', DEFAULT_CONFIG, '0.0.1', 'Final Shot');
+adapter.autorec.register('finalShot', 'ranged-target', 'eskie.effect.finalShot', DEFAULT_CONFIG, '0.0.1', 'Final Shot', { systems: ['pf2e'] });

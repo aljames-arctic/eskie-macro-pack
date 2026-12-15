@@ -166,4 +166,4 @@ export const drainingKiss = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("drainingKiss", "melee-target", "eskie.effect.drainingKiss", DEFAULT_CONFIG, "0.0.1", "Draining Kiss");
+adapter.autorec.register("drainingKiss", "melee-target", "eskie.effect.drainingKiss", DEFAULT_CONFIG, "0.0.1", "Draining Kiss", { systems: ['dnd5e'] });

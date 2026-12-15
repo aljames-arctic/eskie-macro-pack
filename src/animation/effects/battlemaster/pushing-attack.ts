@@ -176,4 +176,4 @@ export const pushingAttack = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('pushingAttack', 'melee-target', 'eskie.effect.battlemaster.pushingAttack', DEFAULT_CONFIG, '0.0.1', 'Pushing Attack');
+adapter.autorec.register('pushingAttack', 'melee-target', 'eskie.effect.battlemaster.pushingAttack', DEFAULT_CONFIG, '0.0.1', 'Pushing Attack', { systems: ['dnd5e'] });

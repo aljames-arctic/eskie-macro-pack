@@ -171,4 +171,4 @@ export const wallOfFire = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('wallOfFire', 'template', 'eskie.effect.wallOfFire', DEFAULT_CONFIG, '0.0.2', 'Wall of Fire');
+adapter.autorec.register('wallOfFire', 'template', 'eskie.effect.wallOfFire', DEFAULT_CONFIG, '0.0.2', 'Wall of Fire', { systems: ['dnd5e', 'pf2e', 'daggerheart'], systemNames: { daggerheart: 'Wall of Flame' } });

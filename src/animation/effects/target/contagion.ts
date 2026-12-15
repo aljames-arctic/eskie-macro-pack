@@ -134,4 +134,4 @@ export const contagion = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('contagion', 'melee-target', 'eskie.effect.contagion', DEFAULT_CONFIG, '0.0.1', 'Contagion');
+adapter.autorec.register('contagion', 'melee-target', 'eskie.effect.contagion', DEFAULT_CONFIG, '0.0.1', 'Contagion', { systems: ['dnd5e'] });

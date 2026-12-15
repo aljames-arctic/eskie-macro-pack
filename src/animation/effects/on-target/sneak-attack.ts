@@ -185,5 +185,5 @@ export const sneakAttack = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register(adapter.autorec.MELEE("sneakAttack", "Sneak Attack"), "melee-target", "eskie.effect.sneakAttack.melee", DEFAULT_CONFIG_MELEE, "1.0.1", "(Melee) Sneak Attack");
-adapter.autorec.register(adapter.autorec.RANGED("sneakAttack", "Sneak Attack"), "ranged-target", "eskie.effect.sneakAttack.ranged", DEFAULT_CONFIG_RANGED, "1.0.1", "(Ranged) Sneak Attack");
+adapter.autorec.register(adapter.autorec.MELEE("sneakAttack", "Sneak Attack"), "melee-target", "eskie.effect.sneakAttack.melee", DEFAULT_CONFIG_MELEE, "1.0.1", "(Melee) Sneak Attack", { systems: ['dnd5e', 'pf2e', 'daggerheart'] });
+adapter.autorec.register(adapter.autorec.RANGED("sneakAttack", "Sneak Attack"), "ranged-target", "eskie.effect.sneakAttack.ranged", DEFAULT_CONFIG_RANGED, "1.0.1", "(Ranged) Sneak Attack", { systems: ['dnd5e', 'pf2e', 'daggerheart'] });

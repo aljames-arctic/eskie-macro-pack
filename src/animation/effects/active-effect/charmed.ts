@@ -90,4 +90,4 @@ export const charmed = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("charmed", "effect", "eskie.effect.charmed", DEFAULT_CONFIG, "0.0.1", "Charmed");
+adapter.autorec.register("charmed", "effect", "eskie.effect.charmed", DEFAULT_CONFIG, "0.0.1", "Charmed", { systems: ['dnd5e', 'misc'] });

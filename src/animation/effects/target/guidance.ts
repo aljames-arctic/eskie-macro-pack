@@ -151,5 +151,5 @@ export const guidance = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('guidance', 'ranged-target', 'eskie.effect.guidance', DEFAULT_CONFIG, '0.0.1', 'Guidance');
-adapter.autorec.register('guidance', 'effect', 'eskie.effect.guidance.effect', DEFAULT_CONFIG, '0.0.1', 'Guidance');
+adapter.autorec.register('guidance', 'ranged-target', 'eskie.effect.guidance', DEFAULT_CONFIG, '0.0.1', 'Guidance', { systems: ['dnd5e', 'pf2e'] });
+adapter.autorec.register('guidance', 'effect', 'eskie.effect.guidance.effect', DEFAULT_CONFIG, '0.0.1', 'Guidance', { systems: ['dnd5e', 'pf2e'] });

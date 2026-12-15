@@ -237,4 +237,4 @@ export const air: SummonModule<AirSummonConfig> = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('summonAir', 'token', 'eskie.summon.air', DEFAULT_CONFIG, '0.0.2', 'Summon Air');
+adapter.autorec.register('summonAir', 'token', 'eskie.summon.air', DEFAULT_CONFIG, '0.0.2', 'Summon Air', { systems: ['misc'] });

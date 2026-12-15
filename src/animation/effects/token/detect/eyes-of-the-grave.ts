@@ -120,5 +120,5 @@ export const eyesOfTheGrave = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('eyesOfTheGrave', 'token', 'eskie.effect.detect.eyesOfTheGrave', DEFAULT_CONFIG, '0.0.1', 'Eyes of the Grave');
+adapter.autorec.register('eyesOfTheGrave', 'token', 'eskie.effect.detect.eyesOfTheGrave', DEFAULT_CONFIG, '0.0.1', 'Eyes of the Grave', { systems: ['dnd5e'] });
 

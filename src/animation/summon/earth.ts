@@ -236,4 +236,4 @@ export const earth: SummonModule<EarthSummonConfig> = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('summonEarth', 'token', 'eskie.summon.earth', DEFAULT_CONFIG, '0.0.2', 'Summon Earth');
+adapter.autorec.register('summonEarth', 'token', 'eskie.summon.earth', DEFAULT_CONFIG, '0.0.2', 'Summon Earth', { systems: ['misc'] });

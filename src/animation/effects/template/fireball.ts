@@ -248,4 +248,4 @@ export const fireball = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('fireball', 'template', 'eskie.effect.fireball', DEFAULT_CONFIG, '0.0.1', 'Fireball');
+adapter.autorec.register('fireball', 'template', 'eskie.effect.fireball', DEFAULT_CONFIG, '0.0.1', 'Fireball', { systems: ['dnd5e', 'pf2e', 'daggerheart'] });

@@ -134,4 +134,4 @@ export const sprayOfStars: AnimationEffectModule<SprayOfStarsConfig> = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('sprayOfStars', 'template', 'eskie.effect.sprayOfStars', DEFAULT_CONFIG, '0.0.1', 'Spray of Stars');
+adapter.autorec.register('sprayOfStars', 'template', 'eskie.effect.sprayOfStars', DEFAULT_CONFIG, '0.0.1', 'Spray of Stars', { systems: ['pf2e'] });

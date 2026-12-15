@@ -160,6 +160,6 @@ export const pathOfTheGrave = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('pathOfTheGrave', 'ranged-target', 'eskie.effect.pathOfTheGrave', DEFAULT_CONFIG, '0.0.1', 'Path of the Grave');
-adapter.autorec.register('channelDivinityPathToTheGrave', 'ranged-target', 'eskie.effect.pathOfTheGrave', DEFAULT_CONFIG, '0.0.1', 'Channel Divinity: Path to the Grave');
+adapter.autorec.register('pathOfTheGrave', 'ranged-target', 'eskie.effect.pathOfTheGrave', DEFAULT_CONFIG, '0.0.1', 'Path of the Grave', { systems: ['dnd5e'] });
+adapter.autorec.register('channelDivinityPathToTheGrave', 'ranged-target', 'eskie.effect.pathOfTheGrave', DEFAULT_CONFIG, '0.0.1', 'Channel Divinity: Path to the Grave', { systems: ['dnd5e'] });
 

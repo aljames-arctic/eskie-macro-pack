@@ -109,4 +109,4 @@ export const dimensionDoor = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("dimensionDoor", "template", "eskie.effect.dimensionDoor", DEFAULT_CONFIG, "0.0.1", "Dimension Door");
+adapter.autorec.register("dimensionDoor", "template", "eskie.effect.dimensionDoor", DEFAULT_CONFIG, "0.0.1", "Dimension Door", { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Translocate' } });

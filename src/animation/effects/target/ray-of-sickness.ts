@@ -140,4 +140,4 @@ export const rayOfSickness = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('rayOfSickness', 'ranged-target', 'eskie.effect.rayOfSickness', DEFAULT_CONFIG, '0.0.1', 'Ray of Sickness');
+adapter.autorec.register('rayOfSickness', 'ranged-target', 'eskie.effect.rayOfSickness', DEFAULT_CONFIG, '0.0.1', 'Ray of Sickness', { systems: ['dnd5e'] });

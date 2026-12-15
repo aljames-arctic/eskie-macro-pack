@@ -112,4 +112,4 @@ export const beguilingArrow = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('beguilingArrow', 'ranged-target', 'eskie.effect.arcaneShot.beguilingArrow', DEFAULT_CONFIG, '0.0.1', 'Beguiling Arrow');
+adapter.autorec.register('beguilingArrow', 'ranged-target', 'eskie.effect.arcaneShot.beguilingArrow', DEFAULT_CONFIG, '0.0.1', 'Beguiling Arrow', { systems: ['dnd5e'] });

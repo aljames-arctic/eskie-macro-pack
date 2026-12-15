@@ -116,4 +116,4 @@ export const piercingArrow = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('piercingArrow', 'template', 'eskie.effect.arcaneShot.piercingArrow', DEFAULT_CONFIG, '0.0.1', 'Piercing Arrow');
+adapter.autorec.register('piercingArrow', 'template', 'eskie.effect.arcaneShot.piercingArrow', DEFAULT_CONFIG, '0.0.1', 'Piercing Arrow', { systems: ['dnd5e'] });

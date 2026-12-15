@@ -457,9 +457,9 @@ export const divineStrike = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register(adapter.autorec.MELEE('divineStrike', 'Divine Strike'), 'melee-target', 'eskie.effect.divineStrike.melee', DEFAULT_CONFIG, '0.0.3', '(Melee) Divine Strike');
-adapter.autorec.register(adapter.autorec.RANGED('divineStrike', 'Divine Strike'), 'ranged-target', 'eskie.effect.divineStrike.ranged', DEFAULT_CONFIG, '0.0.3', '(Ranged) Divine Strike');
-adapter.autorec.register(adapter.autorec.MELEE('divineStrikeTwilight', 'Divine Strike (Twilight)'), 'melee-target', 'eskie.effect.divineStrike.twilight.melee', DEFAULT_CONFIG, '0.0.3', '(Melee) Divine Strike (Twilight)');
-adapter.autorec.register(adapter.autorec.RANGED('divineStrikeTwilight', 'Divine Strike (Twilight)'), 'ranged-target', 'eskie.effect.divineStrike.twilight.ranged', DEFAULT_CONFIG, '0.0.3', '(Ranged) Divine Strike (Twilight)');
+adapter.autorec.register(adapter.autorec.MELEE('divineStrike', 'Divine Strike'), 'melee-target', 'eskie.effect.divineStrike.melee', DEFAULT_CONFIG, '0.0.3', '(Melee) Divine Strike', { systems: ['dnd5e'] });
+adapter.autorec.register(adapter.autorec.RANGED('divineStrike', 'Divine Strike'), 'ranged-target', 'eskie.effect.divineStrike.ranged', DEFAULT_CONFIG, '0.0.3', '(Ranged) Divine Strike', { systems: ['dnd5e'] });
+adapter.autorec.register(adapter.autorec.MELEE('divineStrikeTwilight', 'Divine Strike (Twilight)'), 'melee-target', 'eskie.effect.divineStrike.twilight.melee', DEFAULT_CONFIG, '0.0.3', '(Melee) Divine Strike (Twilight)', { systems: ['dnd5e'] });
+adapter.autorec.register(adapter.autorec.RANGED('divineStrikeTwilight', 'Divine Strike (Twilight)'), 'ranged-target', 'eskie.effect.divineStrike.twilight.ranged', DEFAULT_CONFIG, '0.0.3', '(Ranged) Divine Strike (Twilight)', { systems: ['dnd5e'] });
 
 

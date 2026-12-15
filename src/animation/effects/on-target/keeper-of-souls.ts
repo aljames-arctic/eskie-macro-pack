@@ -177,5 +177,5 @@ export const keeperOfSouls = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('keeperOfSouls', 'ranged-target', 'eskie.effect.keeperOfSouls', DEFAULT_CONFIG, '0.0.1', 'Keeper of Souls');
+adapter.autorec.register('keeperOfSouls', 'ranged-target', 'eskie.effect.keeperOfSouls', DEFAULT_CONFIG, '0.0.1', 'Keeper of Souls', { systems: ['dnd5e'] });
 

@@ -113,4 +113,4 @@ export const sacredFlame = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('sacredFlame', 'ranged-target', 'eskie.effect.sacredFlame', DEFAULT_CONFIG, '0.0.1', 'Sacred Flame');
+adapter.autorec.register('sacredFlame', 'ranged-target', 'eskie.effect.sacredFlame', DEFAULT_CONFIG, '0.0.1', 'Sacred Flame', { systems: ['dnd5e'] });

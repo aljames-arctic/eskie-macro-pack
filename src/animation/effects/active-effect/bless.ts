@@ -200,5 +200,5 @@ export const bless = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('bless', 'token', 'eskie.effect.bless.cast', DEFAULT_CONFIG, '0.0.2', 'Bless');
-adapter.autorec.register('bless', 'effect', 'eskie.effect.bless.effect', DEFAULT_CONFIG, '0.0.2', 'Bless');
+adapter.autorec.register('bless', 'token', 'eskie.effect.bless.cast', DEFAULT_CONFIG, '0.0.2', 'Bless', { systems: ['dnd5e', 'pf2e'] });
+adapter.autorec.register('bless', 'effect', 'eskie.effect.bless.effect', DEFAULT_CONFIG, '0.0.2', 'Bless', { systems: ['dnd5e', 'pf2e'] });

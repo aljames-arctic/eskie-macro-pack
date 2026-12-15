@@ -248,4 +248,4 @@ export const celestial: SummonModule<CelestialSummonConfig> = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('summonCelestial', 'token', 'eskie.summon.celestial', DEFAULT_CONFIG, '0.0.2', 'Summon Celestial');
+adapter.autorec.register('summonCelestial', 'token', 'eskie.summon.celestial', DEFAULT_CONFIG, '0.0.2', 'Summon Celestial', { systems: ['dnd5e', 'pf2e', 'misc'] });

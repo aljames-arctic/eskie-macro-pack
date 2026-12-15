@@ -129,4 +129,4 @@ export const colorSpray = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("colorSpray", 'template', 'eskie.effect.colorSpray', DEFAULT_CONFIG, '1.0.1', "Color Spray");
+adapter.autorec.register("colorSpray", 'template', 'eskie.effect.colorSpray', DEFAULT_CONFIG, '1.0.1', "Color Spray", { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Dizzying Colors' } });

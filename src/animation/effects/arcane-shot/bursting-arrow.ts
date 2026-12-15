@@ -118,4 +118,4 @@ export const burstingArrow = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('burstingArrow', 'ranged-target', 'eskie.effect.arcaneShot.burstingArrow', DEFAULT_CONFIG, '0.0.1', 'Bursting Arrow');
+adapter.autorec.register('burstingArrow', 'ranged-target', 'eskie.effect.arcaneShot.burstingArrow', DEFAULT_CONFIG, '0.0.1', 'Bursting Arrow', { systems: ['dnd5e'] });

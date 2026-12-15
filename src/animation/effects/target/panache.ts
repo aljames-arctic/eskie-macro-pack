@@ -194,4 +194,4 @@ export const panache = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('panache', 'ranged-target', 'eskie.effect.panache', DEFAULT_CONFIG, '0.0.1', 'Panache');
+adapter.autorec.register('panache', 'ranged-target', 'eskie.effect.panache', DEFAULT_CONFIG, '0.0.1', 'Panache', { systems: ['dnd5e', 'pf2e'] });

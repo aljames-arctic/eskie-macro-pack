@@ -420,4 +420,4 @@ export const banishment = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("banishment", "effect", "eskie.effect.banishment", DEFAULT_CONFIG, '2.0.2', "Banishment");
+adapter.autorec.register("banishment", "effect", "eskie.effect.banishment", DEFAULT_CONFIG, '2.0.2', "Banishment", { systems: ['dnd5e', 'pf2e', 'daggerheart'], systemNames: { daggerheart: 'Banish' } });

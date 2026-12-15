@@ -94,5 +94,5 @@ export const flurryOfBlows = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("flurryOfBlows", "melee-target", "eskie.effect.flurryOfBlows", DEFAULT_CONFIG, "0.0.1", "Flurry Of Blows");
+adapter.autorec.register("flurryOfBlows", "melee-target", "eskie.effect.flurryOfBlows", DEFAULT_CONFIG, "0.0.1", "Flurry Of Blows", { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Flurry of Blows' } });
 

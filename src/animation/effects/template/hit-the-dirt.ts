@@ -139,5 +139,5 @@ export const hitTheDirt = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('hitTheDirt', 'template', 'eskie.effect.hitTheDirt', DEFAULT_CONFIG, '0.0.2', 'Hit the Dirt');
-adapter.autorec.register('hitTheDirt', 'effect', 'eskie.effect.hitTheDirt', DEFAULT_CONFIG, '0.0.2', 'Hit the Dirt');
+adapter.autorec.register('hitTheDirt', 'template', 'eskie.effect.hitTheDirt', DEFAULT_CONFIG, '0.0.2', 'Hit the Dirt', { systems: ['pf2e'] });
+adapter.autorec.register('hitTheDirt', 'effect', 'eskie.effect.hitTheDirt', DEFAULT_CONFIG, '0.0.2', 'Hit the Dirt', { systems: ['pf2e'] });

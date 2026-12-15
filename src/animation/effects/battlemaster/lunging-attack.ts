@@ -194,4 +194,4 @@ export const lungingAttack = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('lungingAttack', 'melee-target', 'eskie.effect.battlemaster.lungingAttack', DEFAULT_CONFIG, '0.0.1', 'Lunging Attack');
+adapter.autorec.register('lungingAttack', 'melee-target', 'eskie.effect.battlemaster.lungingAttack', DEFAULT_CONFIG, '0.0.1', 'Lunging Attack', { systems: ['dnd5e'] });

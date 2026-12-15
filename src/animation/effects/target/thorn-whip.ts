@@ -125,5 +125,5 @@ export const thornWhip = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('thornWhip', 'ranged-target', 'eskie.effect.thornWhip', DEFAULT_CONFIG, '0.0.1', 'Thorn Whip');
+adapter.autorec.register('thornWhip', 'ranged-target', 'eskie.effect.thornWhip', DEFAULT_CONFIG, '0.0.1', 'Thorn Whip', { systems: ['dnd5e'] });
 

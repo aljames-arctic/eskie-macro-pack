@@ -71,4 +71,4 @@ export const angry = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("angry", "effect", "eskie.effect.emote.angry", DEFAULT_CONFIG, "0.0.1", "Angry");
+adapter.autorec.register("angry", "effect", "eskie.effect.emote.angry", DEFAULT_CONFIG, "0.0.1", "Angry", { systems: ['misc'] });

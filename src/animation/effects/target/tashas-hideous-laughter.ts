@@ -241,5 +241,5 @@ export const tashasHideousLaughter = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('tashasHideousLaughter', 'ranged-target', 'eskie.effect.tashasHideousLaughter', DEFAULT_CONFIG, '0.0.1', "Tasha's Hideous Laughter");
-adapter.autorec.register('tashasHideousLaughter', 'effect', 'eskie.effect.tashasHideousLaughter.effect', DEFAULT_CONFIG, '0.0.1', "Tasha's Hideous Laughter");
+adapter.autorec.register('tashasHideousLaughter', 'ranged-target', 'eskie.effect.tashasHideousLaughter', DEFAULT_CONFIG, '0.0.1', "Tasha's Hideous Laughter", { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Laughing Fit' } });
+adapter.autorec.register('tashasHideousLaughter', 'effect', 'eskie.effect.tashasHideousLaughter.effect', DEFAULT_CONFIG, '0.0.1', "Tasha's Hideous Laughter", { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Laughing Fit' } });

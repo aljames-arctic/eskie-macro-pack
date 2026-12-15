@@ -157,4 +157,4 @@ export const web = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('web', 'template', 'eskie.effect.web', DEFAULT_CONFIG, '0.0.1', 'Web');
+adapter.autorec.register('web', 'template', 'eskie.effect.web', DEFAULT_CONFIG, '0.0.1', 'Web', { systems: ['dnd5e', 'pf2e'] });

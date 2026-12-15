@@ -125,5 +125,5 @@ export const entangle = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('entangle', 'template', 'eskie.effect.entangle', DEFAULT_CONFIG, '0.0.4', 'Entangle');
+adapter.autorec.register('entangle', 'template', 'eskie.effect.entangle', DEFAULT_CONFIG, '0.0.4', 'Entangle', { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Entangling Flora' } });
 

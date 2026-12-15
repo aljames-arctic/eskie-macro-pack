@@ -225,4 +225,4 @@ export const fireBlast = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("fireBlast", 'ranged-target', 'eskie.effect.fireBlast', DEFAULT_CONFIG, '0.1.1', "Fire Blast");
+adapter.autorec.register("fireBlast", 'ranged-target', 'eskie.effect.fireBlast', DEFAULT_CONFIG, '0.1.1', "Fire Blast", { systems: ['misc'] });

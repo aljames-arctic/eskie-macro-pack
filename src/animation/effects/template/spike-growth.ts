@@ -185,5 +185,5 @@ export const spikeGrowth = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("spikeGrowth", "template", "eskie.effect.spikeGrowth", DEFAULT_CONFIG, "0.0.1", "Spike Growth");
-adapter.autorec.register(adapter.autorec.CONCENTRATING("spikeGrowth", "Spike Growth"), "effect", "eskie.effect.spikeGrowth", DEFAULT_CONFIG, "0.0.1");
+adapter.autorec.register("spikeGrowth", "template", "eskie.effect.spikeGrowth", DEFAULT_CONFIG, "0.0.1", "Spike Growth", { systems: ['dnd5e'] });
+adapter.autorec.register(adapter.autorec.CONCENTRATING("spikeGrowth", "Spike Growth"), "effect", "eskie.effect.spikeGrowth", DEFAULT_CONFIG, "0.0.1", undefined, { systems: ['dnd5e'] });

@@ -175,5 +175,5 @@ export const vigilantBlessing = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('vigilantBlessing', 'ranged-target', 'eskie.effect.vigilantBlessing.target', DEFAULT_CONFIG, '0.0.1', 'Vigilant Blessing');
-adapter.autorec.register('vigilantBlessing', 'effect', 'eskie.effect.vigilantBlessing.effect', DEFAULT_CONFIG, '0.0.1', 'Vigilant Blessing');
+adapter.autorec.register('vigilantBlessing', 'ranged-target', 'eskie.effect.vigilantBlessing.target', DEFAULT_CONFIG, '0.0.1', 'Vigilant Blessing', { systems: ['dnd5e'] });
+adapter.autorec.register('vigilantBlessing', 'effect', 'eskie.effect.vigilantBlessing.effect', DEFAULT_CONFIG, '0.0.1', 'Vigilant Blessing', { systems: ['dnd5e'] });

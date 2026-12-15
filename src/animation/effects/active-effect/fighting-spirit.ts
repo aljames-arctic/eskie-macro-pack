@@ -126,4 +126,4 @@ export const fightingSpirit = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("fightingSpirit", "effect", "eskie.effect.fightingSpirit", DEFAULT_CONFIG, "0.0.2", "Fighting Spirit");
+adapter.autorec.register("fightingSpirit", "effect", "eskie.effect.fightingSpirit", DEFAULT_CONFIG, "0.0.2", "Fighting Spirit", { systems: ['dnd5e'] });

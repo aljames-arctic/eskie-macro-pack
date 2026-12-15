@@ -107,4 +107,4 @@ export const scorchingRay = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('scorchingRay', 'ranged-target', 'eskie.effect.scorchingRay', DEFAULT_CONFIG, '0.0.1', 'Scorching Ray');
+adapter.autorec.register('scorchingRay', 'ranged-target', 'eskie.effect.scorchingRay', DEFAULT_CONFIG, '0.0.1', 'Scorching Ray', { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Blazing Bolt' } });

@@ -51,4 +51,4 @@ export const entangled = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('entangled', 'effect', 'eskie.effect.entangled', DEFAULT_CONFIG, '0.0.2', 'Entangled');
+adapter.autorec.register('entangled', 'effect', 'eskie.effect.entangled', DEFAULT_CONFIG, '0.0.2', 'Entangled', { systems: ['dnd5e', 'misc'] });

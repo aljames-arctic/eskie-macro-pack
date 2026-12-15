@@ -133,4 +133,4 @@ export const ricochetShot = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('ricochetShot', 'ranged-target', 'eskie.effect.ricochetShot', DEFAULT_CONFIG, '0.0.4', 'Ricochet Shot');
+adapter.autorec.register('ricochetShot', 'ranged-target', 'eskie.effect.ricochetShot', DEFAULT_CONFIG, '0.0.4', 'Ricochet Shot', { systems: ['pf2e'] });

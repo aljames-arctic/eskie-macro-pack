@@ -99,4 +99,4 @@ export const hookAndPull = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("hookAndPull", "ranged-target", "eskie.effect.hookAndPull", DEFAULT_CONFIG, "0.0.1", "Hook and Pull");
+adapter.autorec.register("hookAndPull", "ranged-target", "eskie.effect.hookAndPull", DEFAULT_CONFIG, "0.0.1", "Hook and Pull", { systems: ['misc'] });

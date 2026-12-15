@@ -185,4 +185,4 @@ export const blastLock = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("blastLock", "template", "eskie.effect.blastLock", DEFAULT_CONFIG, "0.0.1", "Blast Lock");
+adapter.autorec.register("blastLock", "template", "eskie.effect.blastLock", DEFAULT_CONFIG, "0.0.1", "Blast Lock", { systems: ['pf2e'] });

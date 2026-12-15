@@ -94,4 +94,4 @@ export const hexCast = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("hexed", "effect", "eskie.effect.hex.cast", DEFAULT_CONFIG, "0.0.1", "Hexed");
+adapter.autorec.register("hexed", "effect", "eskie.effect.hex.cast", DEFAULT_CONFIG, "0.0.1", "Hexed", { systems: ['dnd5e'] });

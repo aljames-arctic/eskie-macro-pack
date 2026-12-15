@@ -258,5 +258,5 @@ export const gate = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("gate", "template", "eskie.effect.gate", DEFAULT_CONFIG, "0.0.1", "Gate");
-adapter.autorec.register(adapter.autorec.CONCENTRATING("gate", "Gate"), "effect", "eskie.effect.gate", DEFAULT_CONFIG, "0.0.1");
+adapter.autorec.register("gate", "template", "eskie.effect.gate", DEFAULT_CONFIG, "0.0.1", "Gate", { systems: ['dnd5e', 'pf2e'] });
+adapter.autorec.register(adapter.autorec.CONCENTRATING("gate", "Gate"), "effect", "eskie.effect.gate", DEFAULT_CONFIG, "0.0.1", undefined, { systems: ['dnd5e', 'pf2e'] });

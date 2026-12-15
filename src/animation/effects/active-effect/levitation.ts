@@ -100,4 +100,4 @@ export const levitation = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("levitating", "effect", "eskie.effect.levitation", DEFAULT_CONFIG, "0.0.1", "Levitating");
+adapter.autorec.register("levitating", "effect", "eskie.effect.levitation", DEFAULT_CONFIG, "0.0.1", "Levitating", { systems: ['dnd5e', 'pf2e', 'misc'], systemNames: { pf2e: 'Levitate' } });

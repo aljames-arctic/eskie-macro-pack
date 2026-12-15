@@ -140,4 +140,4 @@ export const grease = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("grease", "template", "eskie.effect.grease", DEFAULT_CONFIG, "0.0.1", "Grease");
+adapter.autorec.register("grease", "template", "eskie.effect.grease", DEFAULT_CONFIG, "0.0.1", "Grease", { systems: ['dnd5e', 'pf2e'] });

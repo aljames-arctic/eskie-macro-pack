@@ -134,4 +134,4 @@ export const tollTheDead = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('tollTheDead', 'ranged-target', 'eskie.effect.tollTheDead', DEFAULT_CONFIG, '0.0.1', 'Toll the Dead');
+adapter.autorec.register('tollTheDead', 'ranged-target', 'eskie.effect.tollTheDead', DEFAULT_CONFIG, '0.0.1', 'Toll the Dead', { systems: ['dnd5e'] });

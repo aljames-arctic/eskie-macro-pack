@@ -333,4 +333,4 @@ export const shapechange = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("shapechange", 'effect', 'eskie.effect.shapechange', DEFAULT_CONFIG, '0.1.1', "Shapechange");
+adapter.autorec.register("shapechange", 'effect', 'eskie.effect.shapechange', DEFAULT_CONFIG, '0.1.1', "Shapechange", { systems: ['dnd5e', 'pf2e'] });

@@ -329,4 +329,4 @@ export const speakWithDead = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("speakWithDead", "effect", "eskie.effect.speakWithDead", DEFAULT_CONFIG, "0.0.1", "Speak with Dead");
+adapter.autorec.register("speakWithDead", "effect", "eskie.effect.speakWithDead", DEFAULT_CONFIG, "0.0.1", "Speak with Dead", { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Talking Corpse' } });

@@ -170,5 +170,5 @@ export const haloOfSpores = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("haloOfSpores", "aura", "eskie.effect.haloOfSpores.aura", DEFAULT_CONFIG, "0.0.1", "Halo of Spores");
-adapter.autorec.register(adapter.autorec.CONCENTRATING("haloOfSpores", "Halo of Spores"), "effect", "eskie.effect.haloOfSpores.aura", DEFAULT_CONFIG, "0.0.1");
+adapter.autorec.register("haloOfSpores", "aura", "eskie.effect.haloOfSpores.aura", DEFAULT_CONFIG, "0.0.1", "Halo of Spores", { systems: ['dnd5e'] });
+adapter.autorec.register(adapter.autorec.CONCENTRATING("haloOfSpores", "Halo of Spores"), "effect", "eskie.effect.haloOfSpores.aura", DEFAULT_CONFIG, "0.0.1", undefined, { systems: ['dnd5e'] });

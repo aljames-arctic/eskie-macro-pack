@@ -250,4 +250,4 @@ export const fiend: SummonModule<FiendSummonConfig> = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('summonFiend', 'token', 'eskie.summon.fiend', DEFAULT_CONFIG, '0.0.3', 'Summon Fiend');
+adapter.autorec.register('summonFiend', 'token', 'eskie.summon.fiend', DEFAULT_CONFIG, '0.0.3', 'Summon Fiend', { systems: ['dnd5e', 'pf2e', 'misc'] });

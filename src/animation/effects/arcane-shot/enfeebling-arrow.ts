@@ -106,4 +106,4 @@ export const enfeeblingArrow = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('enfeeblingArrow', 'ranged-target', 'eskie.effect.arcaneShot.enfeeblingArrow', DEFAULT_CONFIG, '0.0.1', 'Enfeebling Arrow');
+adapter.autorec.register('enfeeblingArrow', 'ranged-target', 'eskie.effect.arcaneShot.enfeeblingArrow', DEFAULT_CONFIG, '0.0.1', 'Enfeebling Arrow', { systems: ['dnd5e'] });

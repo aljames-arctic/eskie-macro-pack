@@ -204,4 +204,4 @@ export const stunningFist = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("stunningFist", "melee-target", "eskie.effect.stunningFist", DEFAULT_CONFIG, "0.0.1", "Stunning Fist");
+adapter.autorec.register("stunningFist", "melee-target", "eskie.effect.stunningFist", DEFAULT_CONFIG, "0.0.1", "Stunning Fist", { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Stunning Blows' } });

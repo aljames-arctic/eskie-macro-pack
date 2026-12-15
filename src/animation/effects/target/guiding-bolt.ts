@@ -167,5 +167,5 @@ export const guidingBolt = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('guidingBolt', 'ranged-target', 'eskie.effect.guidingBolt', DEFAULT_CONFIG, '0.0.1', 'Guiding Bolt');
-adapter.autorec.register('guidingBolt', 'effect', 'eskie.effect.guidingBolt.effect', DEFAULT_CONFIG, '0.0.1', 'Guiding Bolt');
+adapter.autorec.register('guidingBolt', 'ranged-target', 'eskie.effect.guidingBolt', DEFAULT_CONFIG, '0.0.1', 'Guiding Bolt', { systems: ['dnd5e'] });
+adapter.autorec.register('guidingBolt', 'effect', 'eskie.effect.guidingBolt.effect', DEFAULT_CONFIG, '0.0.1', 'Guiding Bolt', { systems: ['dnd5e'] });

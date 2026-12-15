@@ -367,4 +367,4 @@ export const light: AnimationEffectModule<LightConfig> = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('light', 'token', 'eskie.effect.light', DEFAULT_CONFIG, '0.0.1', 'Light');
+adapter.autorec.register('light', 'token', 'eskie.effect.light', DEFAULT_CONFIG, '0.0.1', 'Light', { systems: ['dnd5e', 'pf2e', 'misc'] });

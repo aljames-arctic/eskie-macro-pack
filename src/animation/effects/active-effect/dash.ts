@@ -127,4 +127,4 @@ export const dash = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("dash", "effect", "eskie.effect.dash", DEFAULT_CONFIG, "0.0.1", "Dash");
+adapter.autorec.register("dash", "effect", "eskie.effect.dash", DEFAULT_CONFIG, "0.0.1", "Dash", { systems: ['dnd5e', 'misc'] });

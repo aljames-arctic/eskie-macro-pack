@@ -128,4 +128,4 @@ export const baitAndSwitch = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('baitAndSwitch', 'melee-target', 'eskie.effect.battlemaster.baitAndSwitch', DEFAULT_CONFIG, '0.0.1', 'Bait and Switch');
+adapter.autorec.register('baitAndSwitch', 'melee-target', 'eskie.effect.battlemaster.baitAndSwitch', DEFAULT_CONFIG, '0.0.1', 'Bait and Switch', { systems: ['dnd5e'] });

@@ -217,4 +217,4 @@ export const stepOfTheWindJump = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("stepOfTheWindJump", "template", "eskie.effect.stepOfTheWind.jump", DEFAULT_CONFIG, "0.0.1", "Step of the Wind Jump");
+adapter.autorec.register("stepOfTheWindJump", "template", "eskie.effect.stepOfTheWind.jump", DEFAULT_CONFIG, "0.0.1", "Step of the Wind Jump", { systems: ['dnd5e'] });

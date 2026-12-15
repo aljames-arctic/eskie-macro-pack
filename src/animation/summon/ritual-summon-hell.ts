@@ -580,4 +580,4 @@ export const ritualSummonHell: SummonModule<RitualSummonHellConfig> = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('ritualSummonHell', 'token', 'eskie.summon.ritualSummonHell', DEFAULT_CONFIG, '0.0.3', 'Ritual Summon Hell');
+adapter.autorec.register('ritualSummonHell', 'token', 'eskie.summon.ritualSummonHell', DEFAULT_CONFIG, '0.0.3', 'Ritual Summon Hell', { systems: ['misc'] });

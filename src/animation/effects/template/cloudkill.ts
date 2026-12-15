@@ -141,4 +141,4 @@ export const cloudkill = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('cloudkill', 'template', 'eskie.effect.cloudkill', DEFAULT_CONFIG, '0.0.1', 'Cloudkill');
+adapter.autorec.register('cloudkill', 'template', 'eskie.effect.cloudkill', DEFAULT_CONFIG, '0.0.1', 'Cloudkill', { systems: ['dnd5e', 'pf2e'], systemNames: { pf2e: 'Toxic Cloud' } });

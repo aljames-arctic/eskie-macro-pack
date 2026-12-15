@@ -97,4 +97,4 @@ export const sweepingAttack = {
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register('sweepingAttack', 'melee-target', 'eskie.effect.battlemaster.sweepingAttack', DEFAULT_CONFIG, '0.0.1', 'Sweeping Attack');
+adapter.autorec.register('sweepingAttack', 'melee-target', 'eskie.effect.battlemaster.sweepingAttack', DEFAULT_CONFIG, '0.0.1', 'Sweeping Attack', { systems: ['dnd5e'] });

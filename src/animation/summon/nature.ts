@@ -221,4 +221,4 @@ export const nature: SummonModule<NatureSummonConfig> = {
     default_config: DEFAULT_CONFIG
 };
 
-adapter.autorec.register('summonNature', 'token', 'eskie.summon.nature', DEFAULT_CONFIG, '0.0.2', 'Summon Nature');
+adapter.autorec.register('summonNature', 'token', 'eskie.summon.nature', DEFAULT_CONFIG, '0.0.2', 'Summon Nature', { systems: ['misc'] });

@@ -5,12 +5,107 @@ import { BaseFoundryAdapter } from '../../adapters/foundry/index.js';
 
 const foundryPlatform = new BaseFoundryAdapter();
 
+export const EMP_AA_METADATA_NAME = 'Eskie Macro Pack';
+export const AA_MENU_KEYS = ['melee', 'range', 'ontoken', 'templatefx', 'preset', 'aura', 'aefx'] as const;
+
+/**
+ * Determines whether an Automated Animations autorec entry belongs to Eskie Macro Pack
+ * based on its module designation (`metaData.name`).
+ * @param {any} entry Automated Animations autorec entry
+ * @returns {boolean}
+ */
+export function isEmpAutoanimationsEntry(entry: any): boolean {
+    return entry?.metaData?.name === EMP_AA_METADATA_NAME;
+}
+
+/**
+ * Safely reads an Automated Animations autorec menu array from game settings.
+ */
+async function readAaMenuSetting(key: string): Promise<any[]> {
+    const fullKey = `autoanimations.aaAutorec-${key}`;
+    const settingsRegistry = (game.settings as any)?.settings;
+    if (settingsRegistry?.has && !settingsRegistry.has(fullKey)) {
+        return [];
+    }
+    try {
+        const value = await (game.settings as any).get('autoanimations', `aaAutorec-${key}`);
+        return Array.isArray(value) ? value : [];
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * Counts how many Eskie Macro Pack presets are currently installed in Automated Animations.
+ */
+export async function countEmpAutoanimationsEntries(): Promise<{ total: number; byMenu: Record<string, number> }> {
+    const byMenu: Record<string, number> = {};
+    let total = 0;
+
+    for (const key of AA_MENU_KEYS) {
+        const entries = await readAaMenuSetting(key);
+        const count = entries.filter((entry: any) => isEmpAutoanimationsEntry(entry)).length;
+        byMenu[key] = count;
+        total += count;
+    }
+
+    return { total, byMenu };
+}
+
+/**
+ * Removes all Eskie Macro Pack presets (`metaData.name === "Eskie Macro Pack"`) from
+ * Automated Animations while preserving default AA presets and all user/other-module entries.
+ */
+export async function uninstallEmpFromAutoAnimations(): Promise<{ removedCount: number; byMenu: Record<string, number> }> {
+    const cleanedSettings: Record<string, any> = {};
+    const byMenu: Record<string, number> = {};
+    let removedCount = 0;
+
+    for (const key of AA_MENU_KEYS) {
+        const entries = await readAaMenuSetting(key);
+        const kept: any[] = [];
+        let removedInMenu = 0;
+
+        for (const entry of entries) {
+            if (isEmpAutoanimationsEntry(entry)) {
+                removedInMenu++;
+            } else {
+                kept.push(entry);
+            }
+        }
+
+        cleanedSettings[key] = kept;
+        byMenu[key] = removedInMenu;
+        removedCount += removedInMenu;
+    }
+
+    if (removedCount === 0) {
+        return { removedCount: 0, byMenu };
+    }
+
+    let version: any = '0.0.0';
+    try {
+        version = (await (game.settings as any).get('autoanimations', 'aaAutorec'))?.version ?? '0.0.0';
+    } catch {
+        version = '0.0.0';
+    }
+    cleanedSettings.version = version;
+
+    const aaManager = AutomatedAnimations?.AutorecManager;
+    if (aaManager?.overwriteMenus) {
+        await aaManager.overwriteMenus(JSON.stringify(cleanedSettings), { submitAll: true });
+    }
+
+    log.info(`Removed ${removedCount} Eskie Macro Pack preset(s) from Automated Animations.`);
+    return { removedCount, byMenu };
+}
+
 export async function generateAutorecUpdate(autorec: any, excludedIds: any = new Set()) {
     log.group("Autorecognition Menu Check", 'debug');
     let settings: Record<string, any[]> = {};
-    const menuKeys = ["melee", "range", "ontoken", "templatefx", "preset", "aura", "aefx"];
+    const menuKeys = [...AA_MENU_KEYS];
     for (const key of menuKeys) {
-        settings[key] = [...new Map((await (game.settings as any).get("autoanimations", `aaAutorec-${key}`)).map((v: any) => [v.id, v])).values()];
+        settings[key] = [...new Map((await readAaMenuSetting(key)).map((v: any) => [v.id, v])).values()];
     }
 
     let updatedEntries: Record<string, any[]> = { melee: [], range: [], ontoken: [], templatefx: [], aura: [], preset: [], aefx: [] };
@@ -40,7 +135,8 @@ export async function generateAutorecUpdate(autorec: any, excludedIds: any = new
         });
     }
 
-    // 2nd Loop - Check existing settings for custom animations to preserve
+    // 2nd Loop - Preserve existing entries not represented in the current filtered batch
+    // (user custom entries, AA defaults, and previously synced EMP presets from other systems)
     for (const key of menuKeys) {
         if (!settings[key] || !Array.isArray(settings[key])) continue;
         settings[key].forEach((existingEntry: any) => {
@@ -51,11 +147,9 @@ export async function generateAutorecUpdate(autorec: any, excludedIds: any = new
             if (isSame) return;
 
             const isInNew = autorec[key]?.some((e: any) => e.label === existingEntry.label);
-            if (isInNew) return; 
+            if (isInNew) return;
 
-            if (existingEntry.metaData?.name !== "Eskie Macro Pack") {
-                 customNew[key].push(existingEntry);
-            }
+            customNew[key].push(existingEntry);
         });
     }
 
@@ -274,7 +368,7 @@ export class AutorecUpdateApp extends (foundryPlatform.HandlebarsApplicationMixi
             return;
         }
 
-        const aaManager = (globalThis as any).AutomatedAnimations?.AutorecManager;
+        const aaManager = AutomatedAnimations?.AutorecManager;
         if (aaManager?.overwriteMenus) {
             await aaManager.overwriteMenus(JSON.stringify(newSettings), { submitAll: true });
         }

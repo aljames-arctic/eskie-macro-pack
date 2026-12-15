@@ -45,6 +45,10 @@
                     "none": "Disabled (Do Not Register)"
                 }
             },
+            "autorecSystems": {
+                "name": "Auto-Recognition Game System Filters",
+                "hint": "Controls which game systems' animations are prompted on world load and included when syncing."
+            },
             "blfxSync": {
                 "name": "Sync Boss Loot FX Autorec",
                 "label": "Sync to Boss Loot FX",
@@ -234,7 +238,34 @@
         },
         "configureAutorec": {
             "menuTitle": "Configure Auto-Recognition",
-            "menuHint": "Configure your preferred auto-recognition target and synchronize animation presets for active companion modules.",
+            "menuHint": "Select which game systems to include in auto-recognition prompts, configure your preferred target, and synchronize or uninstall presets.",
+            "systemsSectionTitle": "Game Systems to Sync",
+            "systemsSectionHint": "Select which game systems' animations should be prompted on world load and included when syncing. Shared animations align automatically to your active world system (or their native effect path) so only one entry is added.",
+            "activeWorldBadge": "Active World",
+            "noSystemsSelectedNote": "No systems selected — new animations will not be prompted automatically on world load.",
+            "noSystemsSelectedWarn": "Select at least one game system before syncing animations.",
+            "systems": {
+                "dnd5e": {
+                    "name": "D&D 5e",
+                    "description": "Spells, class features, maneuvers, and conditions for Dungeons & Dragons 5th Edition."
+                },
+                "pf2e": {
+                    "name": "Pathfinder",
+                    "description": "Spells, Gunslinger feats, Oracle focus spells, and shared abilities for Pathfinder."
+                },
+                "cyberpunk": {
+                    "name": "Cyberpunk Red",
+                    "description": "Cyberware and futuristic effects for Cyberpunk Red."
+                },
+                "daggerheart": {
+                    "name": "Daggerheart",
+                    "description": "Domain spells, class features, and conditions aligned for Daggerheart."
+                },
+                "misc": {
+                    "name": "Misc",
+                    "description": "System-agnostic emotes, generic summons, utilities, and standalone animations."
+                }
+            },
             "targetSectionTitle": "Configure Autorec Target",
             "targetSectionHint": "Both Automated Animations and Boss Loot FX (Patreon) are active on Foundry v13+. Select which automation system Eskie Macro Pack should register presets to by default.",
             "targetLabel": "Autorec Target",
@@ -244,9 +275,20 @@
             "aaDescription": "Review and synchronize Eskie Macro Pack's custom animation presets with Automated Animations.",
             "blfxTitle": "BLFX Animation Editor Premium",
             "blfxDescription": "Review and synchronize Eskie Macro Pack's custom auto-recognition presets with Boss Loot FX on Foundry v13+.",
+            "installedCountSuffix": "installed",
             "syncAaButton": "Sync to Auto Animations",
             "syncBlfxButton": "Sync to Boss Loot FX",
-            "saveButton": "Save Target",
+            "uninstallButton": "Uninstall EMP",
+            "uninstallConfirmButton": "Uninstall",
+            "uninstallAaConfirmTitle": "Uninstall EMP Effects from Automated Animations",
+            "uninstallAaConfirmBody": "Remove {count} Eskie Macro Pack preset(s) from Automated Animations? Custom presets and presets from other modules will not be affected.",
+            "uninstallAaNone": "No Eskie Macro Pack presets were found in Automated Animations.",
+            "uninstallAaDone": "Removed {count} Eskie Macro Pack preset(s) from Automated Animations.",
+            "uninstallBlfxConfirmTitle": "Uninstall EMP Effects from Boss Loot FX",
+            "uninstallBlfxConfirmBody": "Remove {count} Eskie Macro Pack preset(s) from Boss Loot FX? Custom presets and presets from other modules will not be affected.",
+            "uninstallBlfxNone": "No Eskie Macro Pack presets were found in Boss Loot FX.",
+            "uninstallBlfxDone": "Removed {count} Eskie Macro Pack preset(s) from Boss Loot FX.",
+            "saveButton": "Save Configuration",
             "closeButton": "Close",
             "savedNotify": "Auto-recognition settings saved successfully."
         },

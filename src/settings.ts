@@ -3,6 +3,7 @@ import { RecommendedModulesFormApplication } from "./ui/recommended-modules/reco
 import { WorldScriptsFormApplication } from "./ui/world-scripts/worldScriptsMenu.js";
 import { ConfigureAutorecFormApplication } from "./ui/autorec/manageAutorecMenu.js";
 import { blfx, isBlfxAutorecAvailable } from "./adapters/modules/blfx/blfx-module-adapter.js";
+import { DEFAULT_AUTOREC_SYSTEMS } from "./adapters/modules/autorec/system-catalog.js";
 import { updateMacroCompendiums } from "./lib/standalone-macros.js";
 import { log } from './lib/logger.js';
 import { adapter } from "./adapters/index.js";
@@ -80,6 +81,16 @@ Hooks.once('init', function() {
         },
         default: 'ask',
         onChange: (value) => log.info(`Autorec target setting updated to "${value}"`)
+    });
+
+    game.settings.register(MODULE_ID, 'autorecSystems', {
+        name: 'EMP.settings.autorecSystems.name',
+        hint: 'EMP.settings.autorecSystems.hint',
+        scope: 'world',
+        config: false,
+        type: Object,
+        default: { ...DEFAULT_AUTOREC_SYSTEMS },
+        onChange: () => log.info('Autorec game system filters updated')
     });
 
     game.settings.register(MODULE_ID, 'enableSounds', {

@@ -3,7 +3,12 @@ import { BaseFoundryAdapter } from "../../foundry/index.js";
 import { MODULE_ID } from "../../../lib/constants.js";
 import { dependency } from "../../../lib/dependency.js";
 import { defaultMenuSettings } from "./defaultMenuSettings.js";
-import { autorecUpdateFormApplication, generateAutorecUpdate } from "../../../ui/autoanimations/updateMenu.js";
+import {
+    autorecUpdateFormApplication,
+    generateAutorecUpdate,
+    countEmpAutoanimationsEntries,
+    uninstallEmpFromAutoAnimations,
+} from "../../../ui/autoanimations/updateMenu.js";
 import { blfxAdapter } from "../blfx/blfx-module-adapter.js";
 import { log } from '../../../lib/logger.js';
 import { localize, format } from "../../../lib/utils.js";
@@ -22,7 +27,19 @@ import {
 
 const foundryPlatform = new BaseFoundryAdapter();
 
-export const EMP_AA_Menu = {
+export interface AutoanimationsMenu {
+    melee: any[];
+    range: any[];
+    ontoken: any[];
+    templatefx: any[];
+    preset: any[];
+    aura: any[];
+    aefx: any[];
+    version: number;
+    [key: string]: any;
+}
+
+export const EMP_AA_Menu: AutoanimationsMenu = {
     melee: [],
     range: [],
     ontoken: [],
@@ -137,13 +154,17 @@ export class AutoanimationsModuleAdapter extends BaseModuleAdapter {
      * @param {string} [fallback=key] Fallback label
      * @returns {object} The autorec entry
      */
-    createAutorecEntry(key: any, trigger: any, animation: any, config: any, version = "0.0.0", fallback = key) {
+    createAutorecEntry(key: any, trigger: any, animation: any, config: any, version = "0.0.0", fallback = key, options: any = {}) {
         const stdTrigger = this.standardizeTrigger(trigger);
         const defaultMenu = (defaultMenuSettings as Record<string, any>)[stdTrigger];
         const defaultEntry = foundryPlatform.deepClone(defaultMenu[0]);
         const compendium = `Compendium.${MODULE_ID}.eskie-aa-integration`;
 
-        const localizedLabel = (typeof key === 'string' && (key.includes(":") || key.includes(" "))) ? key : localize(`EMP.effects.${key}`, fallback);
+        const localizedLabel = options?.resolvedLabel ?? (
+            (typeof key === 'string' && (key.includes(":") || key.includes(" ")))
+                ? key
+                : localize(`EMP.effects.${key}`, fallback)
+        );
 
         let name = "UNSPECIFIED MACRO";
         switch (stdTrigger) {
@@ -200,7 +221,7 @@ export class AutoanimationsModuleAdapter extends BaseModuleAdapter {
      */
     async register(key: any, trigger: any, animation: any, config: any, version: string = "0.0.0", fallback: any = key, options: any = {}): Promise<void> {
         const stdTrigger = this.standardizeTrigger(trigger);
-        const entry = this.createAutorecEntry(key, stdTrigger, animation, config, version, fallback);
+        const entry = this.createAutorecEntry(key, stdTrigger, animation, config, version, fallback, options);
         if (entry) {
             const existingIdx = this.menu[stdTrigger].findIndex((e: any) => e.label === entry.label);
             if (existingIdx >= 0) {
@@ -213,10 +234,11 @@ export class AutoanimationsModuleAdapter extends BaseModuleAdapter {
     }
 
     /**
-     * Submits all internally registered animations to Automated Animations.
+     * Submits registered animations to Automated Animations.
+     * @param {object} [menuOverride] Optional pre-filtered AA menu to submit instead of `this.menu`
      * @returns {Promise<void>}
      */
-    async submit() {
+    async submit(menuOverride?: any) {
         if (!game?.user?.isGM) return;
         const developmentVersion = "#{VERSION}#";
         const moduleVersion = game?.modules?.get(MODULE_ID)?.version ?? "1.0.0";
@@ -228,9 +250,10 @@ export class AutoanimationsModuleAdapter extends BaseModuleAdapter {
             return;
         }
 
-        const { missingEntriesList, updatedEntriesList, customEntriesList } = await generateAutorecUpdate(this.menu);
+        const targetMenu = menuOverride ?? this.menu;
+        const { missingEntriesList, updatedEntriesList, customEntriesList } = await generateAutorecUpdate(targetMenu);
         if (missingEntriesList.length || updatedEntriesList.length || customEntriesList.length) {
-            new autorecUpdateFormApplication(this.menu).render(true);
+            new autorecUpdateFormApplication(targetMenu).render(true);
         } else {
             log.info(localize("EMP.updateMenu.nothing", "All Eskie Macro Pack animations are up to date!"));
         }
@@ -238,6 +261,21 @@ export class AutoanimationsModuleAdapter extends BaseModuleAdapter {
         if (moduleVersion !== developmentVersion && game.settings) {
             await game.settings.set(MODULE_ID, "autorecVersion", moduleVersion);
         }
+    }
+
+    /**
+     * Counts how many Eskie Macro Pack presets are currently installed in Automated Animations.
+     */
+    async countInstalled(): Promise<{ total: number; byMenu: Record<string, number> }> {
+        return countEmpAutoanimationsEntries();
+    }
+
+    /**
+     * Removes all Eskie Macro Pack presets (`metaData.name === "Eskie Macro Pack"`) from
+     * Automated Animations while preserving user and third-party entries.
+     */
+    async uninstall(): Promise<{ removedCount: number; byMenu: Record<string, number> }> {
+        return uninstallEmpFromAutoAnimations();
     }
 
     /**
@@ -270,22 +308,24 @@ export class AutoanimationsModuleAdapter extends BaseModuleAdapter {
 
 export const autoanimationsAdapter = new AutoanimationsModuleAdapter();
 
-export function createAutorecEntry(key: any, trigger: any, animation: any, config: any, version = "0.0.0", fallback = key) {
-    return autoanimationsAdapter.createAutorecEntry(key, trigger, animation, config, version, fallback);
+export function createAutorecEntry(key: any, trigger: any, animation: any, config: any, version = "0.0.0", fallback = key, options: any = {}) {
+    return autoanimationsAdapter.createAutorecEntry(key, trigger, animation, config, version, fallback, options);
 }
 
 export function register(key: any, trigger: any, animation: any, config: any, version = "0.0.0", fallback = key, options: any = {}) {
     return autoanimationsAdapter.register(key, trigger, animation, config, version, fallback, options);
 }
 
-export function submit() {
-    return autoanimationsAdapter.submit();
+export function submit(menuOverride?: any) {
+    return autoanimationsAdapter.submit(menuOverride);
 }
 
 // Direct API alias object for backward compatibility
 export const autoanimations = {
     register,
     submit,
+    uninstall: () => autoanimationsAdapter.uninstall(),
+    countInstalled: () => autoanimationsAdapter.countInstalled(),
     createAutorecEntry,
     standardizeTrigger,
     registerEskieAssets: (aaDatabase?: Record<string, any> | null, tables?: EskieMenuUpdateTables) =>

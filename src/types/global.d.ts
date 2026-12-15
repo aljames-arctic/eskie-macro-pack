@@ -36,6 +36,7 @@ declare global {
 
   interface SettingConfig {
     "eskie-macros.autorecTarget": string;
+    "eskie-macros.autorecSystems": Record<string, boolean>;
     "eskie-macros.enableSounds": boolean;
     "eskie-macros.worldScriptsConfig": Record<string, any>;
     "eskie-macros.autorecVersion": string;
@@ -98,6 +99,7 @@ declare module 'fvtt-types/configuration' {
 
   interface SettingConfig {
     "eskie-macros.autorecTarget": string;
+    "eskie-macros.autorecSystems": Record<string, boolean>;
     "eskie-macros.enableSounds": boolean;
     "eskie-macros.worldScriptsConfig": Record<string, any>;
     "eskie-macros.autorecVersion": string;

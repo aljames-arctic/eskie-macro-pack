@@ -1,97 +1,100 @@
-/**
- * Original Author: EskieMoh#2969
- * Update Author: bakanabaka
- */
+// Original Author: .eskie
+// Modular Conversion: bakanabaka
 
 import { closest } from '../../../../lib/filemanager.js';
+import { settingsOverride } from '../../../../lib/settings.js';
 import { adapter } from '../../../../adapters/index.js';
 import { applySound, DEFAULT_SOUND_CONFIG } from '../../../utils/sound.js';
-const DEFAULT_CONFIG = {
+
+export interface HexCastConfig {
+    id?: string;
+    duration?: number;
+    sound?: SoundConfig;
+    [key: string]: unknown;
+}
+
+const DEFAULT_CONFIG: HexCastConfig = {
     id: 'hex',
-    duration: 10000,
-    sound: { ...DEFAULT_SOUND_CONFIG }
+    duration: 3500,
+    sound: { ...DEFAULT_SOUND_CONFIG },
 };
 
-async function create(target: Token, config: any = {}) {
+async function create(target: Token, config: HexCastConfig = {}): Promise<Sequence | null> {
+    if (!target) return null;
+    config = settingsOverride(config);
     const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
     const { id, duration, sound } = mConfig;
 
-    let seq = new Sequence();
+    const seq = new Sequence();
     applySound(seq, sound);
-    seq = seq
-        .effect()
-        .name(id)
-        .file(closest(`jb2a.particles.outward.purple.01.03`))
-        .attachTo(target)
-        .scale(0.15)
-        .playbackRate(1)
-        .duration(1000)
-        .fadeOut(500)
-        .scaleIn(0, 1000, { ease: "easeOutCubic" })
-        .filter("ColorMatrix", { hue: 0 })
-        .animateProperty('sprite', 'width', { from: 0, to: 0.5, duration: 500, gridUnits: true, ease: "easeOutBack" })
-        .animateProperty('sprite', 'height', { from: 0, to: 1.5, duration: 1000, gridUnits: true, ease: "easeOutBack" })
-        .animateProperty('spriteContainer', 'position.y', { from: 0, to: -1, duration: 1000, gridUnits: true })
-        .zIndex(0.2)
 
-        .effect()
+    // Dark curling miasma enveloping the cursed target
+    seq.effect()
         .name(id)
-        .file(closest("eskie.symbol.eye.01.purple"))
-        .attachTo(target)
-        .scaleToObject(0.75)
-        .scaleIn(0, 250, { ease: "easeOutCubic" })
-        .zIndex(0.1)
+        .file(closest('eskie.aura.token.generic.01.black'))
+        .attachTo(target, { bindAlpha: false, bindVisibility: false })
+        .scaleToObject(1)
+        .startTime(2250)
+        .spriteOffset({ y: -0.05 }, { gridUnits: true })
+        .scaleIn(0, 750, { ease: 'easeOutQuint' });
 
-        .effect()
+    // Purple warlock curse eye glyph
+    seq.effect()
         .name(id)
-        .file(closest("jb2a.smoke.puff.centered.grey"))
+        .file(closest('eskie.symbol.eye.01.purple'))
         .attachTo(target)
-        .scaleToObject(4)
-        .spriteOffset({ x: 0.1, y: -0.45 }, { gridUnits: true })
-        .filter("ColorMatrix", { brightness: -1 })
+        .scaleToObject(0.65)
+        .scaleIn(0, 500, { ease: 'easeOutQuint' })
+        .zIndex(1);
 
-        .effect()
+    // Dark purple ward rune beneath the target (persists when duration < 0)
+    const wardRune = seq.effect()
         .name(id)
-        .file(closest("jb2a.ward.rune.dark_purple.01"))
+        .file(closest('jb2a.ward.rune.dark_purple.01'))
         .attachTo(target)
-        .scaleToObject(1.85)
-        .fadeOut(3000);
-    seq = (duration >= 0) ? seq.duration(duration) : seq.persist();
-    seq = seq
+        .scaleToObject(1.65)
+        .fadeOut(3000)
         .opacity(1)
         .belowTokens()
-        .scaleIn(0, 250, { ease: "easeOutCubic" })
+        .scaleIn(0, 250, { ease: 'easeOutCubic' });
 
-        .effect()
+    if (duration >= 0) {
+        wardRune.duration(duration);
+    } else {
+        wardRune.persist();
+    }
+
+    // Shadow outflow ring expanding beneath the target
+    seq.effect()
         .name(id)
-        .file(closest("jb2a.extras.tmfx.outflow.circle.04"))
+        .file(closest('jb2a.extras.tmfx.outflow.circle.04'))
         .attachTo(target)
         .belowTokens()
-        .filter("ColorMatrix", { brightness: -1 })
+        .filter('ColorMatrix', { brightness: -1 })
         .opacity(2)
         .scaleToObject(1.35)
-        .scaleIn(0, 500, { ease: "easeOutCubic" })
+        .scaleIn(0, 500, { ease: 'easeOutCubic' })
         .fadeOut(500);
 
     return seq;
 }
 
-async function play(target: Token, config: any = {}) {
-    let seq = await create(target, config);
-    if (seq) { await seq.play(); }
+async function play(target: Token, config: HexCastConfig = {}): Promise<any> {
+    const seq = await create(target, config);
+    if (seq) return seq.play();
 }
 
-async function stop(target: Token, config: any = {}) {
-    const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const { id } = mConfig;
-    Sequencer.EffectManager.endEffects({ name: id, object: target });
+async function stop(target: Token, config: HexCastConfig = {}): Promise<void> {
+    if (!target) return;
+    const { id } = adapter.mergeObject(DEFAULT_CONFIG, config);
+    await Sequencer.EffectManager.endEffects({ name: id, object: target });
 }
 
-export const hexCast = {
+export const hexCast: AnimationEffectModule<HexCastConfig> = {
     create,
     play,
     stop,
     default_config: DEFAULT_CONFIG,
 };
 
-adapter.autorec.register("hexed", "effect", "eskie.effect.hex.cast", DEFAULT_CONFIG, "0.0.1", "Hexed");
+adapter.autorec.register('hexed', 'effect', 'eskie.effect.hex.cast', DEFAULT_CONFIG, '0.0.2', 'Hexed');

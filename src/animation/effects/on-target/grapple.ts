@@ -1,18 +1,28 @@
 
 import { closest } from '../../../lib/filemanager.js';
-import { matt } from '../../utils/matt-tiles.js';
+import { tokenMovement, TokenMovementContext } from '../../utils/token-movement.js';
+import { settingsOverride } from '../../../lib/settings.js';
 import { applySound, DEFAULT_SOUND_CONFIG } from '../../utils/sound.js';
+import { adapter } from '../../../adapters/index.js';
 
-import { adapter } from "../../../adapters/index.js";
+export interface GrappleConfig {
+    id?: string;
+    follow?: boolean;
+    targetUuid?: string;
+    sound?: SoundConfig;
+    [key: string]: unknown;
+}
+
 export const DEFAULT_CONFIG = {
     id: 'Grapple Latch',
     follow: true,
-    sound: { ...DEFAULT_SOUND_CONFIG }
+    sound: { ...DEFAULT_SOUND_CONFIG },
 };
 
-function create(token: Token, target: Token, config: any = {}) {
+function create(token: Token, target: Token, config: GrappleConfig = {}): Sequence {
+    config = settingsOverride(config);
     const { id, sound } = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const label = `${id} - ${token.id}`;
+    const label = tokenMovement.getLabel(id, token);
 
     let sequenceOn = new Sequence();
     applySound(sequenceOn, sound);
@@ -38,95 +48,98 @@ function create(token: Token, target: Token, config: any = {}) {
     return sequenceOn;
 }
 
-async function play(token: Token, target: Token, config: any = {}) {
-    const targetuuid = target.document.uuid;
+async function play(token: Token, target: Token, config: GrappleConfig = {}): Promise<any> {
     const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const effectFunction = `eskie.effect.grapple.macro.movement`;
-    const code = `${effectFunction}(token.object, "${targetuuid}", tile.object)`;
-    await matt.movement.start(token, code, mergedConfig);
+    await tokenMovement.start(token, 'grapple', {
+        ...mergedConfig,
+        targetUuid: target.document.uuid,
+    });
     const sequence = create(token, target, config);
     if (sequence) return sequence.play();
 }
 
-async function stop(token: Token, target?: Token, config: any = {}) {
+async function stop(token: Token, _target?: Token, config: GrappleConfig = {}): Promise<void> {
     const { id } = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const label = matt.getLabel(id, token);
-    await matt.movement.stop(token, label);
+    const label = tokenMovement.getLabel(id, token);
+    await tokenMovement.stop(token, id);
+    Sequencer.EffectManager.endEffects({ name: `${label} - Trail` });
     Sequencer.EffectManager.endEffects({ name: label, object: token });
 }
 
-async function movement(token: Token, targetuuid: string, tile: Tile, config: any = {}) {
-    const targetDoc = await adapter.fromUuid(targetuuid);
+async function movement(
+    token: Token,
+    movementContext: TokenMovementContext,
+    config: GrappleConfig = {}
+): Promise<any> {
+    if (!token || !movementContext) return;
+    const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
+    const targetUuid = mergedConfig.targetUuid;
+    if (!targetUuid) return;
+
+    const targetDoc = (foundry.utils.fromUuidSync?.(targetUuid) as any) ?? await adapter.fromUuid(targetUuid);
     const target = targetDoc?.object;
     if (!target) return;
-    function travelSequence(config: any = {}) {
-        const {rotation, travelTime, label, delta: {x: dx, y: dy}} = config;
-        const repetitions = Math.floor(travelTime / 100);
-        
-        let SequenceMATT = new Sequence();
-    
-        if (config.follow) {
-            SequenceMATT = SequenceMATT
-                .animation()
-                    .on(target)
-                    .moveTowards({x: target.x - dx, y: target.y - dy})
-                    .duration(travelTime)
-        }
-            
-        SequenceMATT = SequenceMATT
-            .effect()
-                .name(label)
-                .file(closest("eskie.smoke.03.tan"))
-                .atLocation(target, { randomOffset: 0.25, gridUnits:true})
-                .scaleToObject(1, {considerTokenScale: true})
-                .opacity(0.6)
-                .belowTokens()
-                .randomRotation()
-                .repeats(repetitions, 100, 100)
-                .playbackRate(1.35)
-                .zIndex(1)
 
-            .effect()
-                .delay(50)
-                .name(label)
-                .file(closest("eskie.smoke.03.tan"))
-                .atLocation(target, {randomOffset: 0.75, gridUnits:true})
-                .scaleToObject(0.8, {considerTokenScale: true})
-                .opacity(0.6)
-                .belowTokens()
-                .randomRotation()
-                .repeats(repetitions, 100, 100)
-                .playbackRate(1.35)
-                .zIndex(1)
+    const { travelTime, label, delta: { x: dx, y: dy } } = movementContext;
+    const repetitions = Math.max(1, Math.floor(travelTime / 100));
 
-            .effect()
-                .delay(50)
-                .name(label)
-                .file(closest("eskie.sound.roar.02"))
-                .attachTo(target)
-                .scaleToObject(2)
-                .randomRotation()
-                .belowTokens()
-                .repeats(repetitions/4-1, 200, 200)
-                .zIndex(1.1)
+    let travelSeq = new Sequence();
 
+    if (mergedConfig.follow) {
+        travelSeq = travelSeq
+            .animation()
+                .on(target)
+                .moveTowards({ x: target.x - dx, y: target.y - dy })
+                .duration(travelTime);
+    }
+
+    travelSeq = travelSeq
+        .effect()
+            .name(label)
+            .file(closest('eskie.smoke.03.tan'))
+            .atLocation(target, { randomOffset: 0.25, gridUnits: true })
+            .scaleToObject(1, { considerTokenScale: true })
+            .opacity(0.6)
+            .belowTokens()
+            .randomRotation()
+            .repeats(repetitions, 100, 100)
+            .playbackRate(1.35)
+            .zIndex(1)
+
+        .effect()
+            .delay(50)
+            .name(label)
+            .file(closest('eskie.smoke.03.tan'))
+            .atLocation(target, { randomOffset: 0.75, gridUnits: true })
+            .scaleToObject(0.8, { considerTokenScale: true })
+            .opacity(0.6)
+            .belowTokens()
+            .randomRotation()
+            .repeats(repetitions, 100, 100)
+            .playbackRate(1.35)
+            .zIndex(1)
+
+        .effect()
+            .delay(50)
+            .name(label)
+            .file(closest('eskie.sound.roar.02'))
+            .attachTo(target)
+            .scaleToObject(2)
+            .randomRotation()
+            .belowTokens()
+            .repeats(Math.max(0, repetitions / 4 - 1), 200, 200)
+            .zIndex(1.1)
 
         .wait(Math.max(travelTime - 250, 250))
 
         .thenDo(async () => {
             Sequencer.EffectManager.endEffects({ name: `${label} - Trail` });
         });
-        
-        return SequenceMATT;
-    }
 
-    if (!token || !tile) return;
-    const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const configured = await matt.movement.configure(token, tile, mergedConfig);
-    if (!configured) return;
-    const { rotation, travelTime, label, delta: { x: dx, y: dy } } = configured;
-    return travelSequence({ tile, rotation, travelTime, label, delta: { x: dx, y: dy }, follow: config.follow }).play();
+    return travelSeq.play();
 }
+
+tokenMovement.registerHandler('grapple', movement);
 
 
 export const grapple = {

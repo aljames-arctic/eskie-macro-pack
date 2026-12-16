@@ -1,12 +1,12 @@
 //Last Updated: 1/27/2025
 //Author: .eskie
 
-import { closest } from "../../../../../lib/filemanager.js";
-import { matt } from "../../../../utils/matt-tiles.js";
-
-import { adapter } from "../../../../../adapters/index.js";
-import { applySound, DEFAULT_SOUND_CONFIG } from "../../../../utils/sound.js";
-import { resolveMotionTarget } from "../../../../utils/motion.js";
+import { closest } from '../../../../../lib/filemanager.js';
+import { tokenMovement, TokenMovementContext } from '../../../../utils/token-movement.js';
+import { settingsOverride } from '../../../../../lib/settings.js';
+import { adapter } from '../../../../../adapters/index.js';
+import { applySound, DEFAULT_SOUND_CONFIG } from '../../../../utils/sound.js';
+import { resolveMotionTarget } from '../../../../utils/motion.js';
 const DEFAULT_CONFIG = {
     id: 'Elk Totemic Attunement',
     color: 'red',
@@ -88,9 +88,10 @@ function proneCreate(token: Token, target: Token, config: any = {}) {
 }
 
 function chargeCreate(token: Token, config: any = {}) {
+    config = settingsOverride(config);
     const mConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
     const { id, color, sound } = mConfig;
-    const label = matt.getLabel(id, token);
+    const label = tokenMovement.getLabel(id, token);
 
     const sequenceOn = new Sequence();
     applySound(sequenceOn, sound);
@@ -118,79 +119,75 @@ function chargeCreate(token: Token, config: any = {}) {
 
 async function chargePlay(token: Token, config: any = {}) {
     const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const effectFunction = `eskie.effect.totemicAttunement.elk.charge.macro.movement`;
-    const code = `${effectFunction}(token.object, tile.object)`;
-    await matt.movement.start(token, code, mergedConfig);
+    await tokenMovement.start(token, 'elkCharge', mergedConfig);
     const sequence = chargeCreate(token, config);
     if (sequence) return sequence.play();
 }
 
 async function chargeStop(token: Token, config: any = {}) {
     const { id } = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const label = matt.getLabel(id, token);
-    await matt.movement.stop(token, label);
+    const label = tokenMovement.getLabel(id, token);
+    await tokenMovement.stop(token, id);
+    Sequencer.EffectManager.endEffects({ name: `${label} - Trail` });
     Sequencer.EffectManager.endEffects({ name: label, object: token });
 }
 
-async function chargeMovement(token: Token, tile: Tile, config: any = {}) {
-    function travelSequence(config: any = {}) {
-        const { rotation, travelTime, label } = config;
-        const particleRepeats = travelTime / 100;
-        
-        //Play MATT Sequence
-        const SequenceMATT = new Sequence()
-            .effect()
-                .name(label)
-                .file(closest("eskie.smoke.03.tan"))
-                .atLocation(token, { randomOffset:0.25, gridUnits:true})
-                .scaleToObject(1,{considerTokenScale: true})
-                .opacity(0.6)
-                .belowTokens()
-                .randomRotation()
-                .repeats(particleRepeats, 100, 100)
-                .playbackRate(1.35)
-                .zIndex(1)
+async function chargeMovement(
+    token: Token,
+    movementContext: TokenMovementContext,
+    _config: Record<string, unknown> = {}
+) {
+    if (!token || !movementContext) return;
+    const { travelTime, label } = movementContext;
+    const particleRepeats = Math.max(1, Math.round(travelTime / 100));
 
-            .effect()
-                .delay(50)
-                .name(label)
-                .file(closest("eskie.smoke.03.tan"))
-                .atLocation(token, {randomOffset:0.75, gridUnits:true})
-                .scaleToObject(0.8, {considerTokenScale: true})
-                .opacity(0.6)
-                .belowTokens()
-                .randomRotation()
-                .repeats(Math.round(Math.max((travelTime-50)/100, 0)), 100, 100)
-                .playbackRate(1.35)
-                .zIndex(1)
+    const travelSeq = new Sequence()
+        .effect()
+            .name(label)
+            .file(closest('eskie.smoke.03.tan'))
+            .atLocation(token, { randomOffset: 0.25, gridUnits: true })
+            .scaleToObject(1, { considerTokenScale: true })
+            .opacity(0.6)
+            .belowTokens()
+            .randomRotation()
+            .repeats(particleRepeats, 100, 100)
+            .playbackRate(1.35)
+            .zIndex(1)
 
-            .effect()
-                .delay(50)
-                .name(label)
-                .file(closest("eskie.sound.roar.02"))
-                .attachTo(token)
-                .scaleToObject(3)
-                .randomRotation()
-                .belowTokens()
-                .repeats(Math.round(Math.max((travelTime-50)/400 - 1, 0)), 400, 400)
-                .zIndex(1.1)
+        .effect()
+            .delay(50)
+            .name(label)
+            .file(closest('eskie.smoke.03.tan'))
+            .atLocation(token, { randomOffset: 0.75, gridUnits: true })
+            .scaleToObject(0.8, { considerTokenScale: true })
+            .opacity(0.6)
+            .belowTokens()
+            .randomRotation()
+            .repeats(Math.round(Math.max((travelTime - 50) / 100, 0)), 100, 100)
+            .playbackRate(1.35)
+            .zIndex(1)
+
+        .effect()
+            .delay(50)
+            .name(label)
+            .file(closest('eskie.sound.roar.02'))
+            .attachTo(token)
+            .scaleToObject(3)
+            .randomRotation()
+            .belowTokens()
+            .repeats(Math.round(Math.max((travelTime - 50) / 400 - 1, 0)), 400, 400)
+            .zIndex(1.1)
 
         .wait(travelTime)
-        
+
         .thenDo(async () => {
             Sequencer.EffectManager.endEffects({ name: `${label} - Trail` });
         });
-        
-        return SequenceMATT;
-    }
 
-    if (!token || !tile) return;
-    const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const configured = await matt.movement.configure(token, tile, mergedConfig);
-    if (!configured) return;
-    const { rotation, travelTime, label } = configured;
-    return travelSequence({ tile, rotation, travelTime, label }).play();
+    return travelSeq.play();
 }
+
+tokenMovement.registerHandler('elkCharge', chargeMovement);
 
 export const elkAttunement = {
     prone: {

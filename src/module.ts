@@ -5,6 +5,7 @@ import { standaloneMacros } from './lib/standalone-macros.js';
 import { adapter, Adapter } from './adapters/index.js';
 
 import { closest } from './lib/filemanager.js';
+import { initTokenMovementHooks } from './animation/utils/token-movement.js';
 
 // Import module settings to also run its initialization code
 import './settings.js';
@@ -71,6 +72,7 @@ Hooks.once('init', async () => {
     ]);
 
     setupModule();
+    initTokenMovementHooks();
     log.info('Eskie Macro Pack module ready');
 });
 

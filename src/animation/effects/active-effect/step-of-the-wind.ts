@@ -2,19 +2,26 @@
 // Modular Conversion: bakanabaka
 
 import { closest } from '../../../lib/filemanager.js';
+import { tokenMovement, TokenMovementContext } from '../../utils/token-movement.js';
+import { settingsOverride } from '../../../lib/settings.js';
+import { adapter } from '../../../adapters/index.js';
+import { applySound, DEFAULT_SOUND_CONFIG } from '../../utils/sound.js';
 
-import { matt } from '../../utils/matt-tiles.js';
+export interface StepOfTheWindConfig {
+    id?: string;
+    sound?: SoundConfig;
+    [key: string]: unknown;
+}
 
-import { adapter } from "../../../adapters/index.js";
-import { applySound, DEFAULT_SOUND_CONFIG } from "../../utils/sound.js";
 export const DEFAULT_CONFIG = {
     id: 'step-of-the-wind',
     sound: { ...DEFAULT_SOUND_CONFIG },
 };
 
-function create(token: Token, config: any = {}) {
+function create(token: Token, config: StepOfTheWindConfig = {}): Sequence {
+    config = settingsOverride(config);
     const { id, sound } = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const label = matt.getLabel(id, token);
+    const label = tokenMovement.getLabel(id, token);
 
     const sequenceOn = new Sequence();
     applySound(sequenceOn, sound);
@@ -66,42 +73,43 @@ function create(token: Token, config: any = {}) {
     return sequenceOn;
 }
 
-async function play(token: Token, config: any = {}) {
+async function play(token: Token, config: StepOfTheWindConfig = {}): Promise<any> {
     const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const effectFunction = `eskie.effect.stepOfTheWind.move.macro.movement`;
-    const code = `${effectFunction}(token.object, tile.object)`;
-    await matt.movement.start(token, code, mergedConfig);
+    await tokenMovement.start(token, 'stepOfTheWind', mergedConfig);
     const sequence = create(token, config);
     if (sequence) return sequence.play();
 }
 
-async function stop(token: Token, config: any = {}) {
-    const { id, sound } = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const label = matt.getLabel(id, token);
-    await matt.movement.stop(token, label);
+async function stop(token: Token, config: StepOfTheWindConfig = {}): Promise<void> {
+    const { id } = adapter.mergeObject(DEFAULT_CONFIG, config);
+    const label = tokenMovement.getLabel(id, token);
+    await tokenMovement.stop(token, id);
+    Sequencer.EffectManager.endEffects({ name: `${label} - Trail` });
     Sequencer.EffectManager.endEffects({ name: label, object: token });
 }
 
-async function movement(token: Token, tile: Tile, config: any = {}) {
-    function travelSequence(config: any = {}) {
-        const { rotation, travelTime, label } = config;
-        const particleRepeats = travelTime / 250;
-        
-        const tokenWidth = adapter.getTokenDimensions(token).widthUnits;
+async function movement(
+    token: Token,
+    movementContext: TokenMovementContext,
+    _config: StepOfTheWindConfig = {}
+): Promise<any> {
+    if (!token || !movementContext) return;
+    const { destination, rotation, travelTime, label } = movementContext;
+    const particleRepeats = Math.max(1, Math.round(travelTime / 250));
+    const tokenWidth = adapter.getTokenDimensions(token).widthUnits;
 
-        //Play MATT Sequence
-        const SequenceMATT = new Sequence()
+    const travelSeq = new Sequence()
         .effect()
-            .file(closest("eskie.smoke.01.white"))
+            .file(closest('eskie.smoke.01.white'))
             .atLocation(token)
             .spriteRotation(rotation)
-            .scaleToObject(1.75,{considerTokenScale: true})
+            .scaleToObject(1.75, { considerTokenScale: true })
             .belowTokens()
-            
+
         .effect()
-            .file(closest("eskie.nature.flower.particle.01.blue"))
+            .file(closest('eskie.nature.flower.particle.01.blue'))
             .atLocation(token)
-            .spriteRotation(rotation+135)
+            .spriteRotation(rotation + 135)
             .scaleToObject(1.5)
             .playbackRate(2)
             .duration(1500)
@@ -111,34 +119,28 @@ async function movement(token: Token, tile: Tile, config: any = {}) {
 
         .effect()
             .name(`${label} - Trail`)
-            .file(closest("eskie.trail.token.generic.01.white"))
+            .file(closest('eskie.trail.token.generic.01.white'))
             .attachTo(token)
-            .rotateTowards(tile, {attachTo: false})
-            .scaleToObject(1.5, {considerTokenScale: true})
-            .spriteOffset({x: -(1.5 * tokenWidth)}, {gridUnits:true})
+            .rotateTowards(destination, { attachTo: false })
+            .scaleToObject(1.5, { considerTokenScale: true })
+            .spriteOffset({ x: -(1.5 * tokenWidth) }, { gridUnits: true })
             .opacity(1)
             .persist()
             .timeRange(250, 750)
-            .fadeOut(500, {ease:"easeOutQuint"})
-            .filter("ColorMatrix", {saturate:3})
+            .fadeOut(500, { ease: 'easeOutQuint' })
+            .filter('ColorMatrix', { saturate: 3 })
             .playIf(travelTime > 250)
 
         .wait(Math.max(travelTime - 250, 250))
-        
+
         .thenDo(async () => {
             Sequencer.EffectManager.endEffects({ name: `${label} - Trail` });
         });
-        
-        return SequenceMATT;
-    }
 
-    if (!token || !tile) return;
-    const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const configured = await matt.movement.configure(token, tile, mergedConfig);
-    if (!configured) return;
-    const { rotation, travelTime, label } = configured;
-    return travelSequence({ tile, rotation, travelTime, label }).play();
+    return travelSeq.play();
 }
+
+tokenMovement.registerHandler('stepOfTheWind', movement);
 
 
 export const stepOfTheWindMove = {

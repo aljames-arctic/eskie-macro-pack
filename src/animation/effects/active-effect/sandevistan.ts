@@ -1,15 +1,25 @@
 // Original Author: EskieMoh#2969
 // Modular Conversion: bakanabaka
 
-import { time } from "../../../lib/time.js";
-import { matt } from '../../utils/matt-tiles.js';
+import { time } from '../../../lib/time.js';
+import { tokenMovement, TokenMovementContext } from '../../utils/token-movement.js';
 import { closest } from '../../../lib/filemanager.js';
+import { settingsOverride } from '../../../lib/settings.js';
+import { adapter } from '../../../adapters/index.js';
+import { applySound, DEFAULT_SOUND_CONFIG } from '../../utils/sound.js';
 
-import { MODULE_ID } from "../../../lib/constants.js";
+export interface SandevistanConfig {
+    id?: string;
+    msPerImage?: number;
+    imageDuration?: number;
+    hueIteration?: number;
+    sound?: SoundConfig;
+    [key: string]: unknown;
+}
 
-import { adapter } from "../../../adapters/index.js";
-import { applySound, DEFAULT_SOUND_CONFIG } from "../../utils/sound.js";
-function hslToHex(h: any, s: any, l: any) {
+const hueIterations = new Map<string, number>();
+
+function hslToHex(h: number, s: number, l: number): string {
     l /= 100;
     const a = s * Math.min(l, 1 - l) / 100;
     const f = (n: any) => {
@@ -31,9 +41,10 @@ export const DEFAULT_CONFIG = {
     sound: { ...DEFAULT_SOUND_CONFIG },
 };
 
-function create(token: Token, config: any = {}) {
+function create(token: Token, config: SandevistanConfig = {}): Sequence {
+    config = settingsOverride(config);
     const { id, sound } = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const label = matt.getLabel(id, token);
+    const label = tokenMovement.getLabel(id, token);
 
     const sequence = new Sequence();
     applySound(sequence, sound);
@@ -82,45 +93,50 @@ function create(token: Token, config: any = {}) {
     return sequence;
 }
 
-async function play(token: Token, config: any = {}) {
+async function play(token: Token, config: SandevistanConfig = {}): Promise<any> {
     const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const effectFunction = `eskie.effect.sandevistan.macro.movement`;
-    const code = `${effectFunction}(token.object, tile.object)`;
-    await matt.movement.start(token, code, mergedConfig);
+    await tokenMovement.start(token, 'sandevistan', mergedConfig);
     const sequence = create(token, config);
     if (sequence) return sequence.play();
 }
 
-async function stop(token: Token, config: any = {}) {
+async function stop(token: Token, config: SandevistanConfig = {}): Promise<void> {
     const { id, imageDuration } = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const label = matt.getLabel(id, token);
+    const label = tokenMovement.getLabel(id, token);
+    if (token.id) hueIterations.delete(token.id);
+    await tokenMovement.stop(token, id);
 
     const endSequence = new Sequence();
     endSequence.thenDo(async () => {
         Sequencer.EffectManager.endEffects({ name: `${label} - Trail` });
         if (imageDuration <= 0) {
-            function imagesRemoved() { return  Sequencer.EffectManager.getEffects({ name: `${label} - Trail` }).length === 0; }
-            await time.waitUntil(imagesRemoved, {timeout: 5000});
+            function imagesRemoved() { return Sequencer.EffectManager.getEffects({ name: `${label} - Trail` }).length === 0; }
+            await time.waitUntil(imagesRemoved, { timeout: 5000 });
         }
 
-        await matt.movement.stop(token, label);
-
         Sequencer.EffectManager.endEffects({ name: label, object: token });
-        if (game.modules.get('fxmaster')?.active)
-            FXMASTER.filters.switch("SandyfilterID", "color", {
-                color: { value: "#ffffff", apply: false },
+        if (game.modules.get('fxmaster')?.active) {
+            FXMASTER.filters.switch('SandyfilterID', 'color', {
+                color: { value: '#ffffff', apply: false },
             });
+        }
     });
     await endSequence.play();
 }
 
-async function travelSequence(token: Token, tile: Tile, config: any = {}, options: any = {}) {
-    const { travelTime, label } = options;
-    const { msPerImage, imageDuration, hueIteration } = config;
-    const priorIterations = hueIteration ?? 0;
+function travelSequence(
+    token: Token,
+    config: SandevistanConfig,
+    movementContext: TokenMovementContext
+): Sequence {
+    const { travelTime, label } = movementContext;
+    const msPerImage = config.msPerImage ?? DEFAULT_CONFIG.msPerImage;
+    const imageDuration = config.imageDuration ?? DEFAULT_CONFIG.imageDuration;
+    const tokenId = token.id ?? '';
+    const priorIterations = hueIterations.get(tokenId) ?? config.hueIteration ?? 0;
 
     let seq = new Sequence();
-    const repeats = msPerImage > 0 ? Math.max(0, Math.floor(travelTime / msPerImage)) : 0;
+    const repeats = msPerImage > 0 ? Math.max(1, Math.ceil(travelTime / msPerImage)) : 0;
 
     for (let i = 0; i < repeats; i++) {
         const hue = (15.5 * (i + priorIterations)) % 360;
@@ -142,22 +158,22 @@ async function travelSequence(token: Token, tile: Tile, config: any = {}, option
             .zIndex(0);
     }
 
-    config.hueIteration = priorIterations + repeats;
-    await tile.document.setFlag(MODULE_ID, 'config', config);
-
+    if (tokenId) hueIterations.set(tokenId, priorIterations + repeats);
     return seq;
 }
 
-async function movement(token: Token, tile: Tile) {
-    if (!token || !tile) return;
-    const config = tile.document.getFlag(MODULE_ID, 'config') ?? {};
+async function movement(
+    token: Token,
+    movementContext: TokenMovementContext,
+    config: SandevistanConfig = {}
+): Promise<any> {
+    if (!token || !movementContext) return;
     const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const configured = await matt.movement.configure(token, tile, mergedConfig);
-    if (!configured) return;
-    const { travelTime, label } = configured;
-    const travelSeq = await travelSequence(token, tile, mergedConfig, { travelTime, label });
+    const travelSeq = travelSequence(token, mergedConfig, movementContext);
     return travelSeq.play();
 }
+
+tokenMovement.registerHandler('sandevistan', movement);
 
 
 export const sandevistan = {

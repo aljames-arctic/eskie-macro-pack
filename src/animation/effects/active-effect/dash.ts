@@ -1,17 +1,25 @@
 
 import { closest } from '../../../lib/filemanager.js';
-import { matt } from '../../utils/matt-tiles.js';
+import { tokenMovement, TokenMovementContext } from '../../utils/token-movement.js';
+import { settingsOverride } from '../../../lib/settings.js';
+import { adapter } from '../../../adapters/index.js';
+import { applySound, DEFAULT_SOUND_CONFIG } from '../../utils/sound.js';
 
-import { adapter } from "../../../adapters/index.js";
-import { applySound, DEFAULT_SOUND_CONFIG } from "../../utils/sound.js";
+export interface DashConfig {
+    id?: string;
+    sound?: SoundConfig;
+    [key: string]: unknown;
+}
+
 export const DEFAULT_CONFIG = {
     id: 'Cunning Action',
     sound: { ...DEFAULT_SOUND_CONFIG },
 };
 
-function create(token: Token, config: any = {}) {
+function create(token: Token, config: DashConfig = {}): Sequence {
+    config = settingsOverride(config);
     const { id, sound } = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const label = `${id} - ${token.id}`;
+    const label = tokenMovement.getLabel(id, token);
 
     const sequenceOn = new Sequence();
     applySound(sequenceOn, sound);
@@ -48,58 +56,61 @@ function create(token: Token, config: any = {}) {
     return sequenceOn;
 }
 
-async function play(token: Token, config: any = {}) {
+async function play(token: Token, config: DashConfig = {}): Promise<any> {
     const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const effectFunction = `eskie.effect.dash.macro.movement`;
-    const code = `${effectFunction}(token.object, tile.object)`;
-    await matt.movement.start(token, code, mergedConfig);
+    await tokenMovement.start(token, 'dash', mergedConfig);
     const sequence = create(token, config);
     if (sequence) return sequence.play();
 }
 
-async function stop(token: Token, config: any = {}) {
-    const { id, sound } = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const label = matt.getLabel(id, token);
-    matt.movement.stop(token, label);
+async function stop(token: Token, config: DashConfig = {}): Promise<void> {
+    const { id } = adapter.mergeObject(DEFAULT_CONFIG, config);
+    const label = tokenMovement.getLabel(id, token);
+    await tokenMovement.stop(token, id);
+    Sequencer.EffectManager.endEffects({ name: `${label} - Trail` });
     Sequencer.EffectManager.endEffects({ name: label, object: token });
 }
 
-async function movement(token: Token, tile: Tile, config: any = {}) {
-    function travelSequence(config: any = {}) {
-        const { rotation, travelTime, label } = config;
-        const tokenWidth = adapter.getTokenDimensions(token).widthUnits;
-        
-        const SequenceMATT = new Sequence()
+async function movement(
+    token: Token,
+    movementContext: TokenMovementContext,
+    _config: DashConfig = {}
+): Promise<any> {
+    if (!token || !movementContext) return;
+    const { destination, rotation, travelTime, label } = movementContext;
+    const tokenWidth = adapter.getTokenDimensions(token).widthUnits;
+
+    const travelSeq = new Sequence()
         .effect()
-            .file(closest("eskie.smoke.01.black"))
+            .file(closest('eskie.smoke.01.black'))
             .atLocation(token)
             .spriteRotation(rotation)
-            .scaleToObject(1.75, {considerTokenScale: true})
+            .scaleToObject(1.75, { considerTokenScale: true })
             .belowTokens()
             .opacity(0.5)
-            .tint("#696969")
+            .tint('#696969')
 
         .effect()
-            .file(closest("eskie.particle.04.white"))
+            .file(closest('eskie.particle.04.white'))
             .atLocation(token)
             .spriteRotation(rotation)
-            .scaleToObject(1.35, {considerTokenScale: true})
+            .scaleToObject(1.35, { considerTokenScale: true })
             .playbackRate(1.5)
             .zIndex(1)
             .playIf(travelTime > 250)
 
         .effect()
             .name(`${label} - Trail`)
-            .file(closest("eskie.trail.token.generic.02.black"))
+            .file(closest('eskie.trail.token.generic.02.black'))
             .attachTo(token)
-            .rotateTowards(tile, {attachTo: false})
-            .scaleToObject(1.5, {considerTokenScale: true})
-            .spriteOffset({x: -(1.5 * tokenWidth)}, {gridUnits:true})
+            .rotateTowards(destination, { attachTo: false })
+            .scaleToObject(1.5, { considerTokenScale: true })
+            .spriteOffset({ x: -(1.5 * tokenWidth) }, { gridUnits: true })
             .opacity(1)
             .persist()
             .timeRange(250, 750)
-            .fadeOut(500, {ease:"easeOutQuint"})
-            .filter("ColorMatrix", {saturate:3})
+            .fadeOut(500, { ease: 'easeOutQuint' })
+            .filter('ColorMatrix', { saturate: 3 })
             .playIf(travelTime > 250)
 
         .wait(Math.max(travelTime - 250, 250))
@@ -107,17 +118,11 @@ async function movement(token: Token, tile: Tile, config: any = {}) {
         .thenDo(async () => {
             Sequencer.EffectManager.endEffects({ name: `${label} - Trail` });
         });
-        
-        return SequenceMATT;
-    }
 
-    if (!token || !tile) return;
-    const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const configured = await matt.movement.configure(token, tile, mergedConfig);
-    if (!configured) return;
-    const { rotation, travelTime, label } = configured;
-    return travelSequence({ tile, rotation, travelTime, label }).play();
+    return travelSeq.play();
 }
+
+tokenMovement.registerHandler('dash', movement);
 
 
 export const dash = {

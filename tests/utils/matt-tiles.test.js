@@ -682,12 +682,10 @@ test('matt.trap.setup bypasses Step 2 when tileCount === 1', async () => {
     assert.equal(result.originTiles[0].id, 'tile-door-single');
 });
 
-test('sandevistan.play generates MATT runcode passing tile.object and executes movement without getFlag errors', async () => {
-    const { sandevistan } = await import('../../src/animation/effects/active-effect/sandevistan.js');
+test('matt.movement.start stores flags atomically and matt.movement.configure computes finite travel metrics', async () => {
     const savedSceneCreate = globalThis.canvas.scene.createEmbeddedDocuments;
     const savedTiles = globalThis.canvas.tiles;
     const savedTime = globalThis.game.time;
-    const savedEskie = globalThis.eskie;
     const savedAttach = adapter.attachPlaceableElements;
     const savedUser = globalThis.game.user;
     const savedModules = new Map(globalThis.game.modules);
@@ -696,7 +694,7 @@ test('sandevistan.play generates MATT runcode passing tile.object and executes m
     let recordedUpdate = null;
 
     const tilePlaceable = {
-        id: 'tile-sandy-1',
+        id: 'tile-matt-move-1',
         x: 100,
         y: 100,
         width: 100,
@@ -705,7 +703,7 @@ test('sandevistan.play generates MATT runcode passing tile.object and executes m
         document: null,
     };
     const tileDoc = {
-        id: 'tile-sandy-1',
+        id: 'tile-matt-move-1',
         documentName: 'Tile',
         x: 100,
         y: 100,
@@ -730,108 +728,47 @@ test('sandevistan.play generates MATT runcode passing tile.object and executes m
     tilePlaceable.document = tileDoc;
 
     const tokenPlaceable = {
-        id: 'tok-sandy-1',
+        id: 'tok-matt-move-1',
         x: 100,
         y: 100,
         w: 100,
         h: 100,
         center: { x: 150, y: 150 },
-        document: null,
+        document: { id: 'tok-matt-move-1', x: 100, y: 100, width: 1, height: 1, rotation: 0 },
     };
-    const tokenDoc = {
-        id: 'tok-sandy-1',
-        x: 100,
-        y: 100,
-        width: 1,
-        height: 1,
-        rotation: 0,
-        object: tokenPlaceable,
-    };
-    tokenPlaceable.document = tokenDoc;
 
     try {
         globalThis.game.user = { isGM: true, id: 'gm-user-1' };
         globalThis.game.time = { serverTime: 1000 };
         globalThis.game.modules.set('tagger', { id: 'tagger', active: true });
         globalThis.game.modules.set('monks-active-tiles', { id: 'monks-active-tiles', active: true });
-        globalThis.game.modules.set('jb2a_patreon', { id: 'jb2a_patreon', active: true });
-        globalThis.game.modules.set('eskie-effects', { id: 'eskie-effects', active: true });
         globalThis.canvas.scene.createEmbeddedDocuments = async () => [tileDoc];
         globalThis.canvas.tiles = {
-            get: (id) => (id === 'tile-sandy-1' ? tilePlaceable : null),
+            get: (id) => (id === 'tile-matt-move-1' ? tilePlaceable : null),
             controlled: [],
         };
         adapter.attachPlaceableElements = async () => {};
-        globalThis.eskie = { effect: { sandevistan } };
 
-        await sandevistan.play(tokenPlaceable);
+        await matt.movement.start(tokenPlaceable, 'customMovement(token.object, tile.object)', { id: 'TestMove' });
 
-        assert.ok(recordedUpdate, 'sandevistan.play should configure the MATT tile');
-        const actionCode = recordedUpdate['flags.monks-active-tiles.actions'][0].data.code;
-        assert.equal(actionCode, 'eskie.effect.sandevistan.macro.movement(token.object, tile.object)');
-        assert.ok(tileDoc.getFlag(MODULE_ID, 'config'), 'config flag should be stored atomically on tile update');
-        assert.deepEqual(tileDoc.getFlag(MODULE_ID, 'Sandevistan'), { tileData: { x: 150, y: 150 } });
+        assert.ok(recordedUpdate, 'matt.movement.start should update tile with MATT action and flags');
+        assert.deepEqual(tileDoc.getFlag(MODULE_ID, 'TestMove'), { tileData: { x: 150, y: 150 } });
 
-        // Simulate token & attached tile moving 3 grid spaces right, then MATT firing runcode with (tokenDoc, tileDoc)
         tilePlaceable.x = 400;
         tilePlaceable.center = { x: 450, y: 150 };
         tileDoc.x = 400;
-        const mattExecFn = new Function('token', 'tile', `return (async () => { return ${actionCode}; })();`);
-        await mattExecFn(tokenDoc, tileDoc);
 
-        const updatedConfig = tileDoc.getFlag(MODULE_ID, 'config');
-        assert.ok(Number.isFinite(updatedConfig.hueIteration) && updatedConfig.hueIteration > 0, 'movement should record finite trail iterations on tile config flag');
-        assert.deepEqual(tileDoc.getFlag(MODULE_ID, 'Sandevistan'), { tileData: { x: 450, y: 150 } });
+        const configured = await matt.movement.configure(tokenPlaceable, tilePlaceable, { id: 'TestMove' });
+        assert.ok(configured, 'matt.movement.configure should return computed movement data');
+        assert.equal(configured.label, 'TestMove - tok-matt-move-1');
+        assert.ok(Number.isFinite(configured.travelTime) && configured.travelTime > 0);
+        assert.deepEqual(configured.delta, { x: -300, y: 0 });
     } finally {
         globalThis.canvas.scene.createEmbeddedDocuments = savedSceneCreate;
         globalThis.canvas.tiles = savedTiles;
         globalThis.game.time = savedTime;
-        globalThis.eskie = savedEskie;
         adapter.attachPlaceableElements = savedAttach;
         globalThis.game.user = savedUser;
-        globalThis.game.modules = savedModules;
-    }
-});
-
-test('all MATT movement effects pass tile.object (concrete Tile placeable) in generated runcode', async () => {
-    const [
-        { dash },
-        { elkAttunement },
-        { stepOfTheWindMove },
-        { grapple },
-    ] = await Promise.all([
-        import('../../src/animation/effects/active-effect/dash.js'),
-        import('../../src/animation/effects/active-effect/rage/totemic-attunement/elk.js'),
-        import('../../src/animation/effects/active-effect/step-of-the-wind.js'),
-        import('../../src/animation/effects/on-target/grapple.js'),
-    ]);
-
-    const savedStart = matt.movement.start;
-    const savedModules = new Map(globalThis.game.modules);
-    const capturedCodes = [];
-    const mockToken = { id: 'tok-move-1', x: 0, y: 0, w: 100, h: 100, center: { x: 50, y: 50 }, document: { id: 'tok-move-1', uuid: 'Scene.1.Token.tok-move-1', width: 1, height: 1, rotation: 0 } };
-    const mockTarget = { id: 'tok-move-2', x: 100, y: 0, w: 100, h: 100, center: { x: 150, y: 50 }, document: { id: 'tok-move-2', uuid: 'Scene.1.Token.tok-move-2', width: 1, height: 1, rotation: 0 } };
-
-    try {
-        globalThis.game.modules.set('jb2a_patreon', { id: 'jb2a_patreon', active: true });
-        globalThis.game.modules.set('eskie-effects', { id: 'eskie-effects', active: true });
-        matt.movement.start = async (_token, code) => {
-            capturedCodes.push(code);
-        };
-
-        await dash.play(mockToken);
-        await elkAttunement.charge.play(mockToken);
-        await stepOfTheWindMove.play(mockToken);
-        await grapple.play(mockToken, mockTarget);
-
-        assert.deepEqual(capturedCodes, [
-            'eskie.effect.dash.macro.movement(token.object, tile.object)',
-            'eskie.effect.totemicAttunement.elk.charge.macro.movement(token.object, tile.object)',
-            'eskie.effect.stepOfTheWind.move.macro.movement(token.object, tile.object)',
-            'eskie.effect.grapple.macro.movement(token.object, "Scene.1.Token.tok-move-2", tile.object)',
-        ]);
-    } finally {
-        matt.movement.start = savedStart;
         globalThis.game.modules = savedModules;
     }
 });

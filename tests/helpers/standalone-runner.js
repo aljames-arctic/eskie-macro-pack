@@ -43,6 +43,8 @@ export async function runStandaloneMacro(filename, options = {}) {
     const origDialog = globalThis.Dialog;
     const origTagger = globalThis.Tagger;
     const origConst = globalThis.CONST;
+    const origHooks = globalThis.Hooks;
+    const origConfig = globalThis.CONFIG;
 
     const mockTargets = new Set(targets);
     mockTargets.first = () => targets[0];
@@ -219,6 +221,37 @@ export async function runStandaloneMacro(filename, options = {}) {
         GRID_SNAPPING_MODES: { CENTER: 1, VERTEX: 2 },
     };
 
+    const hookEvents = new Map();
+    globalThis.Hooks = {
+        events: hookEvents,
+        on(event, fn) {
+            if (!hookEvents.has(event)) hookEvents.set(event, []);
+            hookEvents.get(event).push(fn);
+            return fn;
+        },
+        once(event, fn) {
+            return this.on(event, fn);
+        },
+        off(event, fn) {
+            const arr = hookEvents.get(event);
+            if (!arr) return;
+            const idx = arr.indexOf(fn);
+            if (idx !== -1) arr.splice(idx, 1);
+        },
+        callAll(event, ...args) {
+            const arr = hookEvents.get(event) ?? [];
+            for (const fn of arr) fn(...args);
+        },
+    };
+
+    globalThis.CONFIG = {
+        Token: {
+            movement: {
+                defaultSpeed: 6,
+            },
+        },
+    };
+
     const scope = options.scope ?? {};
 
     try {
@@ -265,6 +298,8 @@ export async function runStandaloneMacro(filename, options = {}) {
         globalThis.Dialog = origDialog;
         globalThis.Tagger = origTagger;
         globalThis.CONST = origConst;
+        globalThis.Hooks = origHooks;
+        globalThis.CONFIG = origConfig;
         globalThis.foundry = origFoundry;
     }
 }

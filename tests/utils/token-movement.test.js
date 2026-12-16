@@ -1,7 +1,11 @@
 import '../setup.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { MODULE_ID } from '../../src/lib/constants.js';
+import { KNOWN_STANDALONE_MACROS } from '../../src/lib/standalone-macros.js';
 import {
     MOVEMENT_FLAG_KEY,
     initTokenMovementHooks,
@@ -364,5 +368,106 @@ test('tokenMovement guards non-initiating clients, teleports, duplicate movement
     } finally {
         globalThis.game.user = savedUser;
         globalThis.CONFIG = savedConfig;
+    }
+});
+
+test('standalone movement macros hook moveToken cleanly, fire trails on movement, and unregister hooks on toggle-off', async () => {
+    const __dirname = path.dirname(fileURLToPath(import.meta.url));
+    const standaloneDir = path.resolve(__dirname, '../../src/standalone-macros');
+
+    const savedModules = new Map(globalThis.game.modules);
+    const savedUser = globalThis.game.user;
+    const savedControlled = globalThis.canvas.tokens.controlled;
+    const savedFromUuidSync = globalThis.foundry.utils.fromUuidSync;
+    const savedHooksMap = globalThis.game._eskieMovementHooks;
+    const seqCap = captureSequences();
+
+    const runMacro = async (filename) => {
+        const source = fs.readFileSync(path.join(standaloneDir, filename), 'utf8');
+        assert.equal(source.includes('globalThis'), false, `${filename} must not reference globalThis`);
+        const fn = new Function(`return (async () => {\n${source}\n})();`);
+        return fn();
+    };
+
+    try {
+        globalThis.game._eskieMovementHooks = new Map();
+        globalThis.game.modules = new Map([
+            ['sequencer', { id: 'sequencer', active: true }],
+            ['eskie-macros', { id: 'eskie-macros', active: true, api: {} }],
+        ]);
+
+        const macroCases = [
+            { file: 'sandevistan.js', labelPrefix: 'Sandevistan', needsTarget: false },
+            { file: 'dash.js', labelPrefix: 'Cunning Action', needsTarget: false },
+            { file: 'step-of-the-wind.js', labelPrefix: 'step-of-the-wind', needsTarget: false },
+            { file: 'totemic-attunement-elk.js', labelPrefix: 'Elk Totemic Attunement', needsTarget: false },
+            { file: 'grapple.js', labelPrefix: 'Grapple Latch', needsTarget: true },
+        ];
+
+        for (const mc of macroCases) {
+            assert.ok(KNOWN_STANDALONE_MACROS.includes(mc.file), `${mc.file} must be in KNOWN_STANDALONE_MACROS`);
+
+            const { token, tokenDoc } = createTrackedToken(`tok-sa-${mc.file.replace(/\W+/g, '')}`, 0, 0);
+            const { token: targetTok, tokenDoc: targetDoc } = createTrackedToken(`tok-sa-tgt-${mc.file.replace(/\W+/g, '')}`, 100, 0);
+            const expectedLabel = `${mc.labelPrefix} - ${token.id}`;
+
+            globalThis.canvas.tokens.controlled = [token];
+            globalThis.game.user = {
+                id: 'sa-user-1',
+                isGM: true,
+                targets: Object.assign(new Set(mc.needsTarget ? [targetTok] : []), {
+                    first: () => (mc.needsTarget ? targetTok : null),
+                }),
+            };
+            globalThis.foundry.utils.fromUuidSync = (uuid) => (uuid === targetDoc.uuid ? targetDoc : null);
+
+            // 1. Activate standalone macro
+            await runMacro(mc.file);
+            assert.ok(globalThis.game._eskieMovementHooks.has(expectedLabel), `${mc.file} must register movement hook under "${expectedLabel}"`);
+
+            seqCap.played.length = 0;
+
+            // 2. Trigger moveToken -> must play movement trail immediately
+            Hooks.callAll('moveToken', tokenDoc, {
+                id: `sa-mv-1-${mc.file}`,
+                origin: { x: 0, y: 0, width: 1, height: 1 },
+                destination: { x: 300, y: 0, width: 1, height: 1 },
+                passed: { waypoints: [{ x: 0, y: 0 }, { x: 300, y: 0 }] },
+            }, { animate: true }, { id: 'sa-user-1' });
+
+            await new Promise((r) => setTimeout(r, 10));
+            assert.equal(seqCap.played.length, 1, `${mc.file} must trigger movement sequence on moveToken`);
+
+            if (mc.file === 'sandevistan.js') {
+                const cloneCount = seqCap.played[0].filter((c) => c.method === 'copySprite').length;
+                assert.equal(cloneCount, 10, '3-square move (500ms) at 50ms/image should spawn 10 Sandevistan clones');
+            }
+            if (mc.file === 'grapple.js') {
+                const moveCall = seqCap.played[0].find((c) => c.method === 'moveTowards');
+                assert.deepEqual(moveCall?.args[0], { x: 400, y: 0 }, 'grapple.js must drag target token by movement delta');
+            }
+
+            // 3. Re-run standalone macro -> toggles OFF and unregisters moveToken hook
+            await runMacro(mc.file);
+            assert.equal(globalThis.game._eskieMovementHooks.has(expectedLabel), false, `${mc.file} must remove hook on toggle-off`);
+
+            seqCap.played.length = 0;
+            Hooks.callAll('moveToken', tokenDoc, {
+                id: `sa-mv-2-${mc.file}`,
+                origin: { x: 300, y: 0, width: 1, height: 1 },
+                destination: { x: 600, y: 0, width: 1, height: 1 },
+                passed: { waypoints: [{ x: 300, y: 0 }, { x: 600, y: 0 }] },
+            }, { animate: true }, { id: 'sa-user-1' });
+
+            await new Promise((r) => setTimeout(r, 10));
+            assert.equal(seqCap.played.length, 0, `${mc.file} must not fire movement sequences after toggle-off`);
+        }
+    } finally {
+        seqCap.restore();
+        globalThis.game._eskieMovementHooks = savedHooksMap;
+        globalThis.foundry.utils.fromUuidSync = savedFromUuidSync;
+        globalThis.canvas.tokens.controlled = savedControlled;
+        globalThis.game.modules = savedModules;
+        globalThis.game.user = savedUser;
     }
 });

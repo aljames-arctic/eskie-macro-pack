@@ -156,6 +156,7 @@ export const KNOWN_STANDALONE_MACROS = [
     'spray-of-stars.js',
     'starward-sword.js',
     'step-of-the-wind-jump.js',
+    'step-of-the-wind.js',
     'storming-dash-strikes.js',
     'strength-before-death.js',
     'stunning-fist.js',

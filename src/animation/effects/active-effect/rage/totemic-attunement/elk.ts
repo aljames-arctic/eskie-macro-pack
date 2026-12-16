@@ -119,7 +119,7 @@ function chargeCreate(token: Token, config: any = {}) {
 async function chargePlay(token: Token, config: any = {}) {
     const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
     const effectFunction = `eskie.effect.totemicAttunement.elk.charge.macro.movement`;
-    const code = `${effectFunction}(token.object, tile)`;
+    const code = `${effectFunction}(token.object, tile.object)`;
     await matt.movement.start(token, code, mergedConfig);
     const sequence = chargeCreate(token, config);
     if (sequence) return sequence.play();
@@ -184,9 +184,12 @@ async function chargeMovement(token: Token, tile: Tile, config: any = {}) {
         return SequenceMATT;
     }
 
+    if (!token || !tile) return;
     const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const {rotation, travelTime, label} = await matt.movement.configure(token, tile, mergedConfig);
-    return travelSequence({tile, rotation, travelTime, label}).play();
+    const configured = await matt.movement.configure(token, tile, mergedConfig);
+    if (!configured) return;
+    const { rotation, travelTime, label } = configured;
+    return travelSequence({ tile, rotation, travelTime, label }).play();
 }
 
 export const elkAttunement = {

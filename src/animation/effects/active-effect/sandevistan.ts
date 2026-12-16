@@ -85,7 +85,7 @@ function create(token: Token, config: any = {}) {
 async function play(token: Token, config: any = {}) {
     const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
     const effectFunction = `eskie.effect.sandevistan.macro.movement`;
-    const code = `${effectFunction}(token.object, tile)`;
+    const code = `${effectFunction}(token.object, tile.object)`;
     await matt.movement.start(token, code, mergedConfig);
     const sequence = create(token, config);
     if (sequence) return sequence.play();
@@ -120,7 +120,7 @@ async function travelSequence(token: Token, tile: Tile, config: any = {}, option
     const priorIterations = hueIteration ?? 0;
 
     let seq = new Sequence();
-    const repeats = Math.floor(travelTime / msPerImage);
+    const repeats = msPerImage > 0 ? Math.max(0, Math.floor(travelTime / msPerImage)) : 0;
 
     for (let i = 0; i < repeats; i++) {
         const hue = (15.5 * (i + priorIterations)) % 360;
@@ -149,9 +149,12 @@ async function travelSequence(token: Token, tile: Tile, config: any = {}, option
 }
 
 async function movement(token: Token, tile: Tile) {
+    if (!token || !tile) return;
     const config = tile.document.getFlag(MODULE_ID, 'config') ?? {};
     const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const { travelTime, label } = await matt.movement.configure(token, tile, mergedConfig);
+    const configured = await matt.movement.configure(token, tile, mergedConfig);
+    if (!configured) return;
+    const { travelTime, label } = configured;
     const travelSeq = await travelSequence(token, tile, mergedConfig, { travelTime, label });
     return travelSeq.play();
 }

@@ -42,7 +42,7 @@ async function play(token: Token, target: Token, config: any = {}) {
     const targetuuid = target.document.uuid;
     const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
     const effectFunction = `eskie.effect.grapple.macro.movement`;
-    const code = `${effectFunction}(token.object, "${targetuuid}", tile)`;
+    const code = `${effectFunction}(token.object, "${targetuuid}", tile.object)`;
     await matt.movement.start(token, code, mergedConfig);
     const sequence = create(token, target, config);
     if (sequence) return sequence.play();
@@ -120,9 +120,12 @@ async function movement(token: Token, targetuuid: string, tile: Tile, config: an
         return SequenceMATT;
     }
 
+    if (!token || !tile) return;
     const mergedConfig = adapter.mergeObject(DEFAULT_CONFIG, config);
-    const {rotation, travelTime, label, delta: {x: dx, y: dy}} = await matt.movement.configure(token, tile, mergedConfig);
-    return travelSequence({tile, rotation, travelTime, label, delta: {x: dx, y: dy}, follow: config.follow}).play();
+    const configured = await matt.movement.configure(token, tile, mergedConfig);
+    if (!configured) return;
+    const { rotation, travelTime, label, delta: { x: dx, y: dy } } = configured;
+    return travelSequence({ tile, rotation, travelTime, label, delta: { x: dx, y: dy }, follow: config.follow }).play();
 }
 
 

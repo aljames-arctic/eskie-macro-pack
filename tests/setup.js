@@ -174,6 +174,14 @@ globalThis.CONST = {
     }
 };
 
+globalThis.CONFIG = {
+    Token: {
+        movement: {
+            defaultSpeed: 6
+        }
+    }
+};
+
 globalThis.foundry = {
     data: {
         operators: {

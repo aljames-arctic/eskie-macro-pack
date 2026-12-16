@@ -49,20 +49,20 @@ async function start(token: Token, code: string, config: Record<string, unknown>
         data: { code: code ?? `console.error(arguments)` },
     }];
     const updateData = {
-        "flags.monks-active-tiles.active": true,
-        "flags.monks-active-tiles.trigger": MATTtriggers,
-        "flags.monks-active-tiles.actions": MATTactions,
-        "flags.monks-active-tiles.controlled": "gm",
+        'flags.monks-active-tiles.active': true,
+        'flags.monks-active-tiles.trigger': MATTtriggers,
+        'flags.monks-active-tiles.actions': MATTactions,
+        'flags.monks-active-tiles.controlled': 'gm',
+        [`flags.${MODULE_ID}.${id}`]: { tileData: getCenter(tile) },
+        [`flags.${MODULE_ID}.config`]: nonInfoConfig,
     };
     await socket.tile.edit(tile.id, updateData);
     await Tagger.addTags(tile, label);
 
     await adapter.attachPlaceableElements([tile], token);
-    await tile.setFlag(MODULE_ID, id, { tileData: getCenter(tile) });
-    await tile.setFlag(MODULE_ID, 'config', nonInfoConfig);
 }
 
-async function configure(token: any, tile: any, config: Record<string, any> = {}): Promise<any> {
+async function configure(token: Token, tile: Tile, config: Record<string, any> = {}): Promise<any> {
     const { id } = adapter.mergeObject(DEFAULT_CONFIG, config);
     const label = getLabel(id, token);
 
@@ -70,31 +70,29 @@ async function configure(token: any, tile: any, config: Record<string, any> = {}
 
     // Initial token position is where the tile was when the movement started
     // We wait until the tile has moved and calculate latency required for the animation
-    const savedData: any = await (tile.document as any)?.getFlag?.(MODULE_ID, id) ?? await (tile as any).getFlag?.(MODULE_ID, id);
+    const savedData: any = tile.document.getFlag(MODULE_ID, id);
     const tileOrigin = { x: savedData?.tileData?.x ?? 0, y: savedData?.tileData?.y ?? 0 };
     function tileMoved() {
         const currentCenter = getCenter(tile);
         const savedCenter = savedData?.tileData ?? { x: 0, y: 0 };
         return (currentCenter.x !== savedCenter.x) || (currentCenter.y !== savedCenter.y);
     }
-    let latency = Number(await time.waitUntil(tileMoved, { timeout: 5000 })) || 0;
-    if ((tile.document as any)?.setFlag) {
-        await (tile.document as any).setFlag(MODULE_ID, id, { tileData: getCenter(tile) });
-    } else if ((tile as any).setFlag) {
-        await (tile as any).setFlag(MODULE_ID, id, { tileData: getCenter(tile) });
-    }
+    const rawLatency = Number(await time.waitUntil(tileMoved, { timeout: 5000 }));
+    const latency = Number.isFinite(rawLatency) ? rawLatency : 0;
+    await tile.document.setFlag(MODULE_ID, id, { tileData: getCenter(tile) });
 
     const tilePosition = getCenter(tile);
     const dx = tileOrigin.x - tilePosition.x;
     const dy = tileOrigin.y - tilePosition.y;
     const angleRadians = Math.atan2(dy, dx);
     const distance = Math.hypot(tileOrigin.x - tilePosition.x, tileOrigin.y - tilePosition.y);
-    const tokenSpeed = (token as any)._getAnimationMovementSpeed?.() ?? 0;
+    const defaultSpeed = (CONFIG as any)?.Token?.movement?.defaultSpeed ?? 6;
+    const tokenSpeed = (token as any)._getAnimationMovementSpeed?.() ?? defaultSpeed;
     const speed = (tokenSpeed * adapter.getSceneDimensions().size) / (1 * SECONDS);
     const rotation = angleRadians * (180 / Math.PI);
-    const travelTime = (distance / speed) - latency;
+    const travelTime = speed > 0 ? Math.max(0, (distance / speed) - latency) : 0;
 
-    return { rotation, travelTime, label, delta: {x: dx, y: dy} };
+    return { rotation, travelTime, label, delta: { x: dx, y: dy } };
 }
 
 async function setup(animation: string, config: Record<string, unknown> = {}): Promise<any> {
